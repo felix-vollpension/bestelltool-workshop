@@ -1,0 +1,19 @@
+name = "pensn-tortenbestellung-api"
+main = "src/index.ts"
+compatibility_date = "2024-05-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tortenbestellung-db"
+database_id = "1f87062c-5c74-4874-bf3e-fb977dec8e62"
+
+[vars]
+ENVIRONMENT = "development"
+
+# Für Cloudflare Pages Integration
+[build]
+command = ""
+
+[observability]
+enabled = true
+
