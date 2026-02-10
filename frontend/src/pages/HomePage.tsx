@@ -42,7 +42,9 @@ export default function HomePage() {
 
   // Order state
   const [selectedLocation, setSelectedLocation] = useState<string>("");
-  const [customAddress, setCustomAddress] = useState<string>("");
+  const [streetAddress, setStreetAddress] = useState<string>("");
+  const [zipCity, setZipCity] = useState<string>("");
+  const [attention, setAttention] = useState<string>("");
   const [deliveryDate, setDeliveryDate] = useState<string>(getTomorrowDate());
   const [deliveryTime, setDeliveryTime] = useState<string>("Egal");
   const [selectedOrderer, setSelectedOrderer] = useState<string>("");
@@ -51,7 +53,7 @@ export default function HomePage() {
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [orderError, setOrderError] = useState<string>("");
 
-  const { items: cartItems, addItem, clearCart, getTotalItems } = useCartStore();
+  const { clearCart } = useCartStore();
 
   useEffect(() => {
     loadData();
@@ -100,21 +102,21 @@ export default function HomePage() {
       ...prev,
       [productId]: newQty,
     }));
+  };
 
-    // Sync with cart
-    const product = products.find((p) => p.id === productId);
-    if (product) {
-      clearCart();
-      const updatedQuantities = { ...quantities, [productId]: newQty };
-      Object.entries(updatedQuantities).forEach(([id, qty]) => {
-        const p = products.find((pr) => pr.id === parseInt(id));
-        if (p && qty > 0) {
-          for (let i = 0; i < qty; i++) {
-            addItem(p);
-          }
-        }
-      });
-    }
+  // Calculate totals from quantities directly (not from localStorage cart)
+  const getTotalItems = () => {
+    return Object.values(quantities).reduce((sum, qty) => sum + qty, 0);
+  };
+
+  const getSelectedProducts = () => {
+    return Object.entries(quantities)
+      .filter(([, qty]) => qty > 0)
+      .map(([id, qty]) => {
+        const product = products.find((p) => p.id === parseInt(id));
+        return { product, quantity: qty };
+      })
+      .filter((item) => item.product);
   };
 
   const isAndererLocation = () => {
@@ -140,9 +142,17 @@ export default function HomePage() {
       hasOrderer;
 
     if (isAndererLocation()) {
-      return baseConditions && customAddress.trim();
+      return baseConditions && streetAddress.trim() && zipCity.trim();
     }
     return baseConditions;
+  };
+
+  const getFullAddress = () => {
+    let address = `${streetAddress.trim()}, ${zipCity.trim()}`;
+    if (attention.trim()) {
+      address = `z.H. ${attention.trim()}, ${address}`;
+    }
+    return address;
   };
 
   const handleSubmitOrder = async () => {
@@ -166,7 +176,7 @@ export default function HomePage() {
         orderer_name: getOrdererName(),
         delivery_date: deliveryDate,
         delivery_time: deliveryTime === "Egal" ? "Egal" : deliveryTime,
-        notes: isAndererLocation() ? `Adresse: ${customAddress.trim()}` : undefined,
+        notes: isAndererLocation() ? `Adresse: ${getFullAddress()}` : undefined,
         items,
       };
 
@@ -415,7 +425,9 @@ export default function HomePage() {
                     value={selectedLocation}
                     onChange={(e) => {
                       setSelectedLocation(e.target.value);
-                      setCustomAddress("");
+                      setStreetAddress("");
+                      setZipCity("");
+                      setAttention("");
                     }}
                     className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
                   >
@@ -430,16 +442,38 @@ export default function HomePage() {
 
                 {/* Custom Address for "Anderer" */}
                 {isAndererLocation() && (
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Adresse *</label>
-                    <input
-                      type="text"
-                      value={customAddress}
-                      onChange={(e) => setCustomAddress(e.target.value)}
-                      placeholder="Adresse eingeben..."
-                      className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
-                    />
-                  </div>
+                  <>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">Strasse + Hausnummer *</label>
+                      <input
+                        type="text"
+                        value={streetAddress}
+                        onChange={(e) => setStreetAddress(e.target.value)}
+                        placeholder="z.B. Musterstrasse 12"
+                        className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">PLZ + Ort *</label>
+                      <input
+                        type="text"
+                        value={zipCity}
+                        onChange={(e) => setZipCity(e.target.value)}
+                        placeholder="z.B. 1010 Wien"
+                        className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">z.H. (optional)</label>
+                      <input
+                        type="text"
+                        value={attention}
+                        onChange={(e) => setAttention(e.target.value)}
+                        placeholder="z.B. Herr Mustermann"
+                        className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                      />
+                    </div>
+                  </>
                 )}
 
                 {/* Delivery Date */}
@@ -477,11 +511,11 @@ export default function HomePage() {
                     <span className="font-medium">{getTotalItems()} Stueck</span>
                   </div>
 
-                  {cartItems.length > 0 && (
+                  {getSelectedProducts().length > 0 && (
                     <div className="max-h-32 overflow-y-auto mb-3">
-                      {cartItems.map((item) => (
-                        <div key={item.product.id} className="flex justify-between text-xs text-gray-600 py-0.5">
-                          <span className="truncate">{item.product.name}</span>
+                      {getSelectedProducts().map((item) => (
+                        <div key={item.product!.id} className="flex justify-between text-xs text-gray-600 py-0.5">
+                          <span className="truncate">{item.product!.name}</span>
                           <span className="ml-2">{item.quantity}x</span>
                         </div>
                       ))}
