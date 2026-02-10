@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { Product } from "../types";
 import { useCartStore } from "../store/cartStore";
@@ -11,6 +10,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [productTypeFilter, setProductTypeFilter] = useState<ProductTypeFilter>("backwerk");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
   const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
@@ -18,7 +18,6 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    // Reset category filter when switching product type
     setSelectedCategory(null);
   }, [productTypeFilter]);
 
@@ -26,6 +25,11 @@ export default function HomePage() {
     try {
       const data = await api.getProducts();
       setProducts(data.products);
+      const initialQuantities: Record<number, number> = {};
+      data.products.forEach((p: Product) => {
+        initialQuantities[p.id] = 1;
+      });
+      setQuantities(initialQuantities);
     } catch (error) {
       console.error("Failed to load products:", error);
     } finally {
@@ -33,38 +37,38 @@ export default function HomePage() {
     }
   };
 
-  // Filter products by type
   const typeFilteredProducts = products.filter(
     (p) => (p.product_type || "backwerk") === productTypeFilter
   );
 
-  // Get unique categories for current product type
   const categories = Array.from(
     new Set(typeFilteredProducts.map((p) => p.category).filter(Boolean))
   ) as string[];
 
-  // Filter by category
   const filteredProducts = selectedCategory
     ? typeFilteredProducts.filter((p) => p.category === selectedCategory)
     : typeFilteredProducts;
 
+  const updateQuantity = (productId: number, delta: number) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [productId]: Math.max(1, (prev[productId] || 1) + delta),
+    }));
+  };
+
   const handleAddToCart = (product: Product) => {
-    addItem(product);
-    // Visual Feedback
-    const button = document.getElementById(`add-${product.id}`);
-    if (button) {
-      button.textContent = "Hinzugefuegt!";
-      setTimeout(() => {
-        button.textContent = "In den Warenkorb";
-      }, 1500);
+    const qty = quantities[product.id] || 1;
+    for (let i = 0; i < qty; i++) {
+      addItem(product);
     }
+    setQuantities((prev) => ({ ...prev, [product.id]: 1 }));
   };
 
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="flex justify-center items-center h-64">
-          <div className="text-xl text-gray-600">Lade Produkte...</div>
+          <div className="text-sm text-gray-500">Lade Produkte...</div>
         </div>
       </div>
     );
@@ -72,7 +76,6 @@ export default function HomePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold text-gray-900">Produkte</h1>
@@ -81,7 +84,6 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Product Type Toggle */}
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500">Typ:</span>
           <div className="inline-flex rounded border border-gray-300 bg-white">
@@ -109,7 +111,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Category Filter */}
       {categories.length > 0 && (
         <div className="flex gap-2 mb-6 flex-wrap">
           <button
@@ -138,7 +139,6 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Products Table */}
       <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
         <table className="w-full">
           <thead className="bg-gray-50 border-b border-gray-200">
@@ -149,8 +149,8 @@ export default function HomePage() {
               <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">
                 Kategorie
               </th>
-              <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">
-                Preis
+              <th className="text-center text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 w-32">
+                Menge
               </th>
               <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 w-40">
                 Aktion
@@ -174,12 +174,9 @@ export default function HomePage() {
                       </div>
                     )}
                     <div>
-                      <Link
-                        to={`/product/${product.id}`}
-                        className="font-medium text-gray-900 hover:text-primary-600"
-                      >
+                      <span className="font-medium text-gray-900">
                         {product.name}
-                      </Link>
+                      </span>
                       {product.description && (
                         <p className="text-xs text-gray-500 truncate max-w-xs">
                           {product.description}
@@ -191,14 +188,27 @@ export default function HomePage() {
                 <td className="px-4 py-3">
                   <span className="text-sm text-gray-600">{product.category || "-"}</span>
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <span className="font-medium text-gray-900">
-                    {product.price.toFixed(2)} EUR
-                  </span>
+                <td className="px-4 py-3">
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      onClick={() => updateQuantity(product.id, -1)}
+                      className="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium"
+                    >
+                      -
+                    </button>
+                    <span className="text-sm w-8 text-center">
+                      {quantities[product.id] || 1}
+                    </span>
+                    <button
+                      onClick={() => updateQuantity(product.id, 1)}
+                      className="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium"
+                    >
+                      +
+                    </button>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
-                    id={`add-${product.id}`}
                     onClick={() => handleAddToCart(product)}
                     className="px-3 py-1 text-sm font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded transition-colors"
                   >

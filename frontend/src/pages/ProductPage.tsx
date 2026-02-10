@@ -102,12 +102,6 @@ export default function ProductPage() {
             {product.description}
           </p>
 
-          <div className="mb-8">
-            <span className="text-4xl font-bold text-brand-600">
-              €{product.price.toFixed(2)}
-            </span>
-          </div>
-
           {/* Quantity Selector */}
           <div className="mb-8">
             <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -137,19 +131,8 @@ export default function ProductPage() {
             onClick={handleAddToCart}
             className="btn-primary w-full text-lg py-4"
           >
-            In den Warenkorb - €{(product.price * quantity).toFixed(2)}
+            In den Warenkorb
           </button>
-
-          {/* Info */}
-          <div className="mt-8 p-4 bg-primary-50 rounded-lg">
-            <p className="text-sm text-gray-700">
-              🎉 Frisch gebacken auf Bestellung
-              <br />
-              📦 Abholung nach Vereinbarung
-              <br />
-              💝 Perfekt für besondere Anlässe
-            </p>
-          </div>
         </div>
       </div>
     </div>

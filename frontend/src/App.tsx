@@ -120,7 +120,7 @@ function App() {
                 ) : (
                   <Link
                     to="/login"
-                    className="px-4 py-1.5 bg-primary-600 text-white text-sm font-medium rounded hover:bg-primary-700 transition-all"
+                    className="text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors"
                   >
                     Anmelden
                   </Link>
