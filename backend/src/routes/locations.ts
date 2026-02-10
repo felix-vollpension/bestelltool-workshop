@@ -4,8 +4,8 @@ import { authMiddleware, requireRole } from "../middleware/auth";
 
 const locations = new Hono<{ Bindings: Env }>();
 
-// GET alle aktiven Standorte (oeffentlich fuer authentifizierte Benutzer)
-locations.get("/", authMiddleware, async (c) => {
+// GET alle aktiven Standorte (oeffentlich - fuer Bestellformular)
+locations.get("/", async (c) => {
   try {
     const { results } = await c.env.DB.prepare(
       "SELECT * FROM locations WHERE active = 1 ORDER BY name"
