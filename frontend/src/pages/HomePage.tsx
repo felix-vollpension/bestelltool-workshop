@@ -58,7 +58,7 @@ export default function HomePage() {
 
       const initialQuantities: Record<number, number> = {};
       productsData.products.forEach((p: Product) => {
-        initialQuantities[p.id] = 1;
+        initialQuantities[p.id] = 0;
       });
       setQuantities(initialQuantities);
     } catch (error) {
@@ -81,24 +81,36 @@ export default function HomePage() {
     : typeFilteredProducts;
 
   const updateQuantity = (productId: number, delta: number) => {
+    const newQty = Math.max(0, (quantities[productId] || 0) + delta);
     setQuantities((prev) => ({
       ...prev,
-      [productId]: Math.max(1, (prev[productId] || 1) + delta),
+      [productId]: newQty,
     }));
-  };
 
-  const handleAddToCart = (product: Product) => {
-    const qty = quantities[product.id] || 1;
-    for (let i = 0; i < qty; i++) {
-      addItem(product);
+    // Sync with cart
+    const product = products.find((p) => p.id === productId);
+    if (product) {
+      clearCart();
+      // Re-add all items with updated quantities
+      const updatedQuantities = { ...quantities, [productId]: newQty };
+      Object.entries(updatedQuantities).forEach(([id, qty]) => {
+        const p = products.find((pr) => pr.id === parseInt(id));
+        if (p && qty > 0) {
+          for (let i = 0; i < qty; i++) {
+            addItem(p);
+          }
+        }
+      });
     }
-    setQuantities((prev) => ({ ...prev, [product.id]: 1 }));
   };
 
   const handleAddAllToCart = () => {
+    const newQuantities = { ...quantities };
     filteredProducts.forEach((product) => {
+      newQuantities[product.id] = 1;
       addItem(product);
     });
+    setQuantities(newQuantities);
   };
 
   const canOrder = () => {
@@ -257,9 +269,6 @@ export default function HomePage() {
                   <th className="text-center text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 w-32">
                     Menge
                   </th>
-                  <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 w-40">
-                    Aktion
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -302,7 +311,7 @@ export default function HomePage() {
                           -
                         </button>
                         <span className="text-sm w-8 text-center">
-                          {quantities[product.id] || 1}
+                          {quantities[product.id] || 0}
                         </span>
                         <button
                           onClick={() => updateQuantity(product.id, 1)}
@@ -311,14 +320,6 @@ export default function HomePage() {
                           +
                         </button>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handleAddToCart(product)}
-                        className="px-3 py-1 text-sm font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded transition-colors"
-                      >
-                        + Warenkorb
-                      </button>
                     </td>
                   </tr>
                 ))}

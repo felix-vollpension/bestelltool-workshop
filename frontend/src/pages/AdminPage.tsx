@@ -208,9 +208,6 @@ function ProductsTab() {
                 </span>
               </div>
               <p className="text-gray-600 text-sm">{product.category}</p>
-              <p className="text-brand-600 font-semibold">
-                {product.price.toFixed(2)} EUR
-              </p>
             </div>
 
             <div className="flex gap-2">
