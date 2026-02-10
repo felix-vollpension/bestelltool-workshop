@@ -79,13 +79,13 @@ function App() {
                   </Link>
                 )}
 
-                {/* Backstube & Admin: Backstube */}
+                {/* Backstube & Admin: Backoffice */}
                 {canAccessBackstube() && (
                   <Link
                     to="/backstube"
                     className="text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors"
                   >
-                    Backstube
+                    Backoffice
                   </Link>
                 )}
 

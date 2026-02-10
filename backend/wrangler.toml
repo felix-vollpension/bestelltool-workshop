@@ -9,6 +9,7 @@ database_id = "1f87062c-5c74-4874-bf3e-fb977dec8e62"
 
 [vars]
 ENVIRONMENT = "development"
+JWT_SECRET = "pensn-jwt-secret-2026-change-in-production"
 
 # Für Cloudflare Pages Integration
 [build]

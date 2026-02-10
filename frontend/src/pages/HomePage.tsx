@@ -2,16 +2,35 @@ import { useState, useEffect } from "react";
 import { api } from "../api/client";
 import { Product, Location, CreateOrderRequest } from "../types";
 import { useCartStore } from "../store/cartStore";
-import { useAuthStore } from "../store/authStore";
 
 type ProductTypeFilter = "backwerk" | "merch";
 
 const DELIVERY_TIMES = [
+  "Egal",
   "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30",
   "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
   "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30",
   "18:00",
 ];
+
+const ORDERER_OPTIONS = [
+  "Standortleitung SMG",
+  "Standortleitung JHG",
+  "Manuel",
+  "Karin",
+  "Charly",
+  "Dilawar",
+  "Moriz",
+  "Julia",
+  "Sonstige Person",
+];
+
+// Get tomorrow's date as default
+const getTomorrowDate = () => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return tomorrow.toISOString().split("T")[0];
+};
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -24,15 +43,15 @@ export default function HomePage() {
   // Order state
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [customAddress, setCustomAddress] = useState<string>("");
-  const [deliveryDate, setDeliveryDate] = useState<string>("");
-  const [deliveryTime, setDeliveryTime] = useState<string>("08:00");
-  const [ordererName, setOrdererName] = useState<string>("");
+  const [deliveryDate, setDeliveryDate] = useState<string>(getTomorrowDate());
+  const [deliveryTime, setDeliveryTime] = useState<string>("Egal");
+  const [selectedOrderer, setSelectedOrderer] = useState<string>("");
+  const [customOrdererName, setCustomOrdererName] = useState<string>("");
   const [orderLoading, setOrderLoading] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [orderError, setOrderError] = useState<string>("");
 
   const { items: cartItems, addItem, clearCart, getTotalItems } = useCartStore();
-  const { user, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
     loadData();
@@ -41,12 +60,6 @@ export default function HomePage() {
   useEffect(() => {
     setSelectedCategory(null);
   }, [productTypeFilter]);
-
-  useEffect(() => {
-    if (user?.name) {
-      setOrdererName(user.name);
-    }
-  }, [user]);
 
   const loadData = async () => {
     try {
@@ -92,7 +105,6 @@ export default function HomePage() {
     const product = products.find((p) => p.id === productId);
     if (product) {
       clearCart();
-      // Re-add all items with updated quantities
       const updatedQuantities = { ...quantities, [productId]: newQty };
       Object.entries(updatedQuantities).forEach(([id, qty]) => {
         const p = products.find((pr) => pr.id === parseInt(id));
@@ -105,26 +117,27 @@ export default function HomePage() {
     }
   };
 
-  const handleAddAllToCart = () => {
-    const newQuantities = { ...quantities };
-    filteredProducts.forEach((product) => {
-      newQuantities[product.id] = 1;
-      addItem(product);
-    });
-    setQuantities(newQuantities);
-  };
-
   const isAndererLocation = () => {
     const loc = locations.find((l) => l.id.toString() === selectedLocation);
     return loc?.name === "Anderer";
   };
 
+  const isSonstigeOrderer = () => selectedOrderer === "Sonstige Person";
+
+  const getOrdererName = () => {
+    if (isSonstigeOrderer()) {
+      return customOrdererName.trim();
+    }
+    return selectedOrderer;
+  };
+
   const canOrder = () => {
+    const hasOrderer = isSonstigeOrderer() ? customOrdererName.trim() : selectedOrderer;
     const baseConditions = getTotalItems() > 0 &&
       selectedLocation &&
       deliveryDate &&
       deliveryTime &&
-      ordererName.trim();
+      hasOrderer;
 
     if (isAndererLocation()) {
       return baseConditions && customAddress.trim();
@@ -139,29 +152,35 @@ export default function HomePage() {
     setOrderError("");
 
     try {
-      const itemsMap = new Map<number, number>();
-      cartItems.forEach((item) => {
-        itemsMap.set(item.product.id, item.quantity);
-      });
+      // Build items from quantities directly (not from cart)
+      const items = Object.entries(quantities)
+        .filter(([, qty]) => qty > 0)
+        .map(([id, qty]) => ({
+          product_id: parseInt(id),
+          quantity: qty,
+        }));
 
       const orderData: CreateOrderRequest = {
         order_type: "internal",
         location_id: parseInt(selectedLocation),
-        orderer_name: ordererName.trim(),
+        orderer_name: getOrdererName(),
         delivery_date: deliveryDate,
-        delivery_time: deliveryTime,
+        delivery_time: deliveryTime === "Egal" ? "Egal" : deliveryTime,
         notes: isAndererLocation() ? `Adresse: ${customAddress.trim()}` : undefined,
-        items: Array.from(itemsMap.entries()).map(([product_id, quantity]) => ({
-          product_id,
-          quantity,
-        })),
+        items,
       };
 
       await api.createOrder(orderData);
       setOrderSuccess(true);
       clearCart();
 
-      // Reset after 3 seconds
+      // Reset quantities
+      const resetQuantities: Record<number, number> = {};
+      products.forEach((p) => {
+        resetQuantities[p.id] = 0;
+      });
+      setQuantities(resetQuantities);
+
       setTimeout(() => {
         setOrderSuccess(false);
       }, 3000);
@@ -223,47 +242,34 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Category Filter + Add All Button */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex gap-2 flex-wrap">
-              {categories.length > 0 && (
-                <>
-                  <button
-                    onClick={() => setSelectedCategory(null)}
-                    className={`px-3 py-1 text-sm rounded border transition-colors ${
-                      selectedCategory === null
-                        ? "bg-primary-600 text-white border-primary-600"
-                        : "bg-white text-gray-600 border-gray-300 hover:border-gray-400"
-                    }`}
-                  >
-                    Alle
-                  </button>
-                  {categories.map((category) => (
-                    <button
-                      key={category}
-                      onClick={() => setSelectedCategory(category)}
-                      className={`px-3 py-1 text-sm rounded border transition-colors ${
-                        selectedCategory === category
-                          ? "bg-primary-600 text-white border-primary-600"
-                          : "bg-white text-gray-600 border-gray-300 hover:border-gray-400"
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-
-            {filteredProducts.length > 0 && (
+          {/* Category Filter */}
+          {categories.length > 0 && (
+            <div className="flex gap-2 mb-6 flex-wrap">
               <button
-                onClick={handleAddAllToCart}
-                className="px-3 py-1.5 text-sm font-medium bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
+                onClick={() => setSelectedCategory(null)}
+                className={`px-3 py-1 text-sm rounded border transition-colors ${
+                  selectedCategory === null
+                    ? "bg-primary-600 text-white border-primary-600"
+                    : "bg-white text-gray-600 border-gray-300 hover:border-gray-400"
+                }`}
               >
-                Alle hinzufuegen
+                Alle
               </button>
-            )}
-          </div>
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setSelectedCategory(category)}
+                  className={`px-3 py-1 text-sm rounded border transition-colors ${
+                    selectedCategory === category
+                      ? "bg-primary-600 text-white border-primary-600"
+                      : "bg-white text-gray-600 border-gray-300 hover:border-gray-400"
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Products Table */}
           <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
@@ -366,19 +372,41 @@ export default function HomePage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {/* Orderer Name */}
+                {/* Orderer Dropdown */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">
-                    Besteller {!isAuthenticated() && "*"}
-                  </label>
-                  <input
-                    type="text"
-                    value={ordererName}
-                    onChange={(e) => setOrdererName(e.target.value)}
-                    placeholder="Name eingeben..."
+                  <label className="block text-xs text-gray-500 mb-1">Besteller *</label>
+                  <select
+                    value={selectedOrderer}
+                    onChange={(e) => {
+                      setSelectedOrderer(e.target.value);
+                      if (e.target.value !== "Sonstige Person") {
+                        setCustomOrdererName("");
+                      }
+                    }}
                     className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
-                  />
+                  >
+                    <option value="">Auswaehlen...</option>
+                    {ORDERER_OPTIONS.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+
+                {/* Custom Orderer Name */}
+                {isSonstigeOrderer() && (
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Name *</label>
+                    <input
+                      type="text"
+                      value={customOrdererName}
+                      onChange={(e) => setCustomOrdererName(e.target.value)}
+                      placeholder="Name eingeben..."
+                      className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                    />
+                  </div>
+                )}
 
                 {/* Location */}
                 <div>
@@ -428,7 +456,7 @@ export default function HomePage() {
 
                 {/* Delivery Time */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Lieferzeit *</label>
+                  <label className="block text-xs text-gray-500 mb-1">Lieferzeit</label>
                   <select
                     value={deliveryTime}
                     onChange={(e) => setDeliveryTime(e.target.value)}
@@ -445,8 +473,8 @@ export default function HomePage() {
                 {/* Cart Summary */}
                 <div className="border-t border-gray-200 pt-3">
                   <div className="flex justify-between text-sm mb-2">
-                    <span className="text-gray-500">Im Warenkorb:</span>
-                    <span className="font-medium">{getTotalItems()} Artikel</span>
+                    <span className="text-gray-500">Produkte:</span>
+                    <span className="font-medium">{getTotalItems()} Stueck</span>
                   </div>
 
                   {cartItems.length > 0 && (

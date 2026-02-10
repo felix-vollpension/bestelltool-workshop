@@ -4,6 +4,15 @@ export interface Env {
   JWT_SECRET: string;
 }
 
+export interface Variables {
+  user: {
+    id: number;
+    email: string;
+    name: string;
+    role: string;
+  };
+}
+
 export interface JWTPayload {
   sub: number;
   email: string;
