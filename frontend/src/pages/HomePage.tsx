@@ -71,150 +71,148 @@ export default function HomePage() {
   }
 
   return (
-    <div>
-      {/* Hero Section */}
-      <div className="relative h-[500px] overflow-hidden">
-        <img
-          src="https://backademie.imgix.net/2024/02/vr3H17EH-Tortenkarton.jpeg?fit=scale&fm=pjpg&h=1425&ixlib=php-3.3.1&w=1900&wpsize=x-large&s=16ddc80d62555e923ed285ff48e180e4"
-          alt="Tortenkarton"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black bg-opacity-30" />
-        <div className="relative h-full flex items-center justify-center px-4">
-          <div className="text-center text-white max-w-4xl">
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">
-              {productTypeFilter === "backwerk"
-                ? "Omas Backkunst fuer Sie!"
-                : "Vollpension Merchandising"}
-              <div className="h-2 bg-primary-500 mt-2 mx-auto w-[300px] md:w-[400px]"></div>
-            </h1>
-            <p className="text-lg md:text-xl leading-relaxed">
-              {productTypeFilter === "backwerk"
-                ? "Alle Vollpension-Torten werden von unseren Backomas und -opas nach deren Familienrezepten handgebacken."
-                : "Nehmen Sie ein Stueck Vollpension mit nach Hause - unsere exklusiven Merchandise-Artikel."}
-            </p>
-          </div>
+    <div className="max-w-7xl mx-auto px-4 py-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-xl font-semibold text-gray-900">Produkte</h1>
+          <p className="text-sm text-gray-500">
+            {filteredProducts.length} {productTypeFilter === "backwerk" ? "Backwaren" : "Artikel"} verfuegbar
+          </p>
         </div>
-      </div>
 
-      {/* Products Section */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
         {/* Product Type Toggle */}
-        <div className="flex justify-center mb-8">
-          <div className="inline-flex rounded-lg bg-gray-100 p-1">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-500">Typ:</span>
+          <div className="inline-flex rounded border border-gray-300 bg-white">
             <button
               onClick={() => setProductTypeFilter("backwerk")}
-              className={`px-6 py-3 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 text-sm font-medium transition-all ${
                 productTypeFilter === "backwerk"
-                  ? "bg-brand-600 text-white shadow"
-                  : "text-gray-700 hover:text-gray-900"
+                  ? "bg-primary-600 text-white"
+                  : "text-gray-600 hover:bg-gray-50"
               }`}
             >
               Backwerk
             </button>
             <button
               onClick={() => setProductTypeFilter("merch")}
-              className={`px-6 py-3 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 text-sm font-medium transition-all border-l border-gray-300 ${
                 productTypeFilter === "merch"
-                  ? "bg-brand-600 text-white shadow"
-                  : "text-gray-700 hover:text-gray-900"
+                  ? "bg-primary-600 text-white"
+                  : "text-gray-600 hover:bg-gray-50"
               }`}
             >
-              Merchandising
+              Merch
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Category Filter */}
-        {categories.length > 0 && (
-          <div className="flex justify-center gap-3 mb-8 flex-wrap">
+      {/* Category Filter */}
+      {categories.length > 0 && (
+        <div className="flex gap-2 mb-6 flex-wrap">
+          <button
+            onClick={() => setSelectedCategory(null)}
+            className={`px-3 py-1 text-sm rounded border transition-colors ${
+              selectedCategory === null
+                ? "bg-primary-600 text-white border-primary-600"
+                : "bg-white text-gray-600 border-gray-300 hover:border-gray-400"
+            }`}
+          >
+            Alle
+          </button>
+          {categories.map((category) => (
             <button
-              onClick={() => setSelectedCategory(null)}
-              className={`px-4 py-2 rounded-lg transition-colors ${
-                selectedCategory === null
-                  ? "bg-primary-600 text-white"
-                  : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+              key={category}
+              onClick={() => setSelectedCategory(category)}
+              className={`px-3 py-1 text-sm rounded border transition-colors ${
+                selectedCategory === category
+                  ? "bg-primary-600 text-white border-primary-600"
+                  : "bg-white text-gray-600 border-gray-300 hover:border-gray-400"
               }`}
             >
-              Alle
+              {category}
             </button>
-            {categories.map((category) => (
-              <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-lg transition-colors ${
-                  selectedCategory === category
-                    ? "bg-primary-600 text-white"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                }`}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-        )}
+          ))}
+        </div>
+      )}
 
-        {/* Products Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="card hover:shadow-lg transition-shadow"
-            >
-              <Link to={`/product/${product.id}`}>
-                <div className="aspect-square overflow-hidden bg-gray-100">
-                  {product.image_url ? (
-                    <img
-                      src={product.image_url}
-                      alt={product.name}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-6xl">
-                      {productTypeFilter === "backwerk" ? "&#127856;" : "&#128085;"}
+      {/* Products Table */}
+      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <table className="w-full">
+          <thead className="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">
+                Produkt
+              </th>
+              <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">
+                Kategorie
+              </th>
+              <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">
+                Preis
+              </th>
+              <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 w-40">
+                Aktion
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {filteredProducts.map((product) => (
+              <tr key={product.id} className="hover:bg-gray-50">
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.name}
+                        className="w-10 h-10 rounded object-cover"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                        -
+                      </div>
+                    )}
+                    <div>
+                      <Link
+                        to={`/product/${product.id}`}
+                        className="font-medium text-gray-900 hover:text-primary-600"
+                      >
+                        {product.name}
+                      </Link>
+                      {product.description && (
+                        <p className="text-xs text-gray-500 truncate max-w-xs">
+                          {product.description}
+                        </p>
+                      )}
                     </div>
-                  )}
-                </div>
-              </Link>
-
-              <div className="p-6">
-                <div className="mb-2">
-                  <span className="text-xs font-semibold text-brand-600 uppercase tracking-wide">
-                    {product.category}
-                  </span>
-                </div>
-
-                <Link to={`/product/${product.id}`}>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2 hover:text-brand-600 transition-colors">
-                    {product.name}
-                  </h3>
-                </Link>
-
-                <p className="text-gray-600 mb-4 line-clamp-2">
-                  {product.description}
-                </p>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold text-brand-600">
+                  </div>
+                </td>
+                <td className="px-4 py-3">
+                  <span className="text-sm text-gray-600">{product.category || "-"}</span>
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <span className="font-medium text-gray-900">
                     {product.price.toFixed(2)} EUR
                   </span>
-
+                </td>
+                <td className="px-4 py-3 text-right">
                   <button
                     id={`add-${product.id}`}
                     onClick={() => handleAddToCart(product)}
-                    className="btn-primary text-sm"
+                    className="px-3 py-1 text-sm font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded transition-colors"
                   >
-                    In den Warenkorb
+                    + Warenkorb
                   </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
         {filteredProducts.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-xl text-gray-600">
+          <div className="text-center py-8">
+            <p className="text-sm text-gray-500">
               {productTypeFilter === "backwerk"
                 ? "Keine Backwaren gefunden."
                 : "Keine Merchandise-Artikel gefunden."}
