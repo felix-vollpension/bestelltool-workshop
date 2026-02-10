@@ -128,6 +128,79 @@ export class ApiClient {
       body: JSON.stringify(data),
     });
   }
+
+  // Locations
+  async getLocations() {
+    return this.request<{ locations: any[] }>("/locations");
+  }
+
+  async getAllLocations() {
+    return this.request<{ locations: any[] }>("/locations/all");
+  }
+
+  async createLocation(data: any) {
+    return this.request<{ success: boolean; id: number }>("/locations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateLocation(id: number, data: any) {
+    return this.request<{ success: boolean }>(`/locations/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteLocation(id: number) {
+    return this.request<{ success: boolean }>(`/locations/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Daily Orders (Backstube)
+  async getDailyOrders(date: string) {
+    return this.request<{
+      date: string;
+      groups: any[];
+      total_orders: number;
+    }>(`/orders/daily?date=${date}`);
+  }
+
+  // Reports
+  async getReport(params: {
+    from: string;
+    to: string;
+    location_id?: number;
+    product_type?: string;
+    order_type?: string;
+  }) {
+    const searchParams = new URLSearchParams({
+      from: params.from,
+      to: params.to,
+    });
+    if (params.location_id) searchParams.set("location_id", params.location_id.toString());
+    if (params.product_type) searchParams.set("product_type", params.product_type);
+    if (params.order_type) searchParams.set("order_type", params.order_type);
+
+    return this.request<any>(`/reports?${searchParams.toString()}`);
+  }
+
+  getReportCsvUrl(params: {
+    from: string;
+    to: string;
+    location_id?: number;
+    product_type?: string;
+  }) {
+    const searchParams = new URLSearchParams({
+      from: params.from,
+      to: params.to,
+    });
+    if (params.location_id) searchParams.set("location_id", params.location_id.toString());
+    if (params.product_type) searchParams.set("product_type", params.product_type);
+
+    return `${this.baseUrl}/reports/export/csv?${searchParams.toString()}`;
+  }
 }
 
 export const api = new ApiClient();
