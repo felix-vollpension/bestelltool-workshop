@@ -39,7 +39,7 @@ locations.post("/", authMiddleware, requireRole("admin"), async (c) => {
       return c.json({ error: "Name and type are required" }, 400);
     }
 
-    const validTypes = ["cafe", "event", "sales", "produktion", "sonstiges"];
+    const validTypes = ["cafe", "event", "sales", "produktion", "sonstiges", "theke", "standort", "partner"];
     if (!validTypes.includes(type)) {
       return c.json({ error: `Invalid type. Must be one of: ${validTypes.join(", ")}` }, 400);
     }
@@ -73,7 +73,7 @@ locations.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
       return c.json({ error: "Name and type are required" }, 400);
     }
 
-    const validTypes = ["cafe", "event", "sales", "produktion", "sonstiges"];
+    const validTypes = ["cafe", "event", "sales", "produktion", "sonstiges", "theke", "standort", "partner"];
     if (!validTypes.includes(type)) {
       return c.json({ error: `Invalid type. Must be one of: ${validTypes.join(", ")}` }, 400);
     }

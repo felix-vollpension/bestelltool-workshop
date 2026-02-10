@@ -23,6 +23,7 @@ export default function HomePage() {
 
   // Order state
   const [selectedLocation, setSelectedLocation] = useState<string>("");
+  const [customAddress, setCustomAddress] = useState<string>("");
   const [deliveryDate, setDeliveryDate] = useState<string>("");
   const [deliveryTime, setDeliveryTime] = useState<string>("08:00");
   const [ordererName, setOrdererName] = useState<string>("");
@@ -113,14 +114,22 @@ export default function HomePage() {
     setQuantities(newQuantities);
   };
 
+  const isAndererLocation = () => {
+    const loc = locations.find((l) => l.id.toString() === selectedLocation);
+    return loc?.name === "Anderer";
+  };
+
   const canOrder = () => {
-    return (
-      getTotalItems() > 0 &&
+    const baseConditions = getTotalItems() > 0 &&
       selectedLocation &&
       deliveryDate &&
       deliveryTime &&
-      ordererName.trim()
-    );
+      ordererName.trim();
+
+    if (isAndererLocation()) {
+      return baseConditions && customAddress.trim();
+    }
+    return baseConditions;
   };
 
   const handleSubmitOrder = async () => {
@@ -141,6 +150,7 @@ export default function HomePage() {
         orderer_name: ordererName.trim(),
         delivery_date: deliveryDate,
         delivery_time: deliveryTime,
+        notes: isAndererLocation() ? `Adresse: ${customAddress.trim()}` : undefined,
         items: Array.from(itemsMap.entries()).map(([product_id, quantity]) => ({
           product_id,
           quantity,
@@ -375,7 +385,10 @@ export default function HomePage() {
                   <label className="block text-xs text-gray-500 mb-1">Standort *</label>
                   <select
                     value={selectedLocation}
-                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedLocation(e.target.value);
+                      setCustomAddress("");
+                    }}
                     className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
                   >
                     <option value="">Auswaehlen...</option>
@@ -386,6 +399,20 @@ export default function HomePage() {
                     ))}
                   </select>
                 </div>
+
+                {/* Custom Address for "Anderer" */}
+                {isAndererLocation() && (
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Adresse *</label>
+                    <input
+                      type="text"
+                      value={customAddress}
+                      onChange={(e) => setCustomAddress(e.target.value)}
+                      placeholder="Adresse eingeben..."
+                      className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                    />
+                  </div>
+                )}
 
                 {/* Delivery Date */}
                 <div>
