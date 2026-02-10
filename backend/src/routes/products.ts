@@ -42,21 +42,27 @@ products.get("/:id", async (c) => {
 products.post("/", authMiddleware, async (c) => {
   try {
     const body = await c.req.json();
-    const { name, description, price, image_url, category } = body;
+    const { name, description, price, image_url, category, product_type } = body;
 
-    if (!name || !price) {
+    if (!name || price === undefined || price === null) {
       return c.json({ error: "Name and price are required" }, 400);
     }
 
+    // Input-Validierung: Preis muss positiv sein
+    if (typeof price !== "number" || price < 0) {
+      return c.json({ error: "Price must be a positive number" }, 400);
+    }
+
     const result = await c.env.DB.prepare(
-      "INSERT INTO products (name, description, price, image_url, category) VALUES (?, ?, ?, ?, ?)"
+      "INSERT INTO products (name, description, price, image_url, category, product_type) VALUES (?, ?, ?, ?, ?, ?)"
     )
       .bind(
         name,
         description || null,
         price,
         image_url || null,
-        category || null
+        category || null,
+        product_type || "backwerk"
       )
       .run();
 
@@ -78,11 +84,16 @@ products.put("/:id", authMiddleware, async (c) => {
 
   try {
     const body = await c.req.json();
-    const { name, description, price, image_url, category, available } = body;
+    const { name, description, price, image_url, category, available, product_type } = body;
+
+    // Input-Validierung: Preis muss positiv sein
+    if (price !== undefined && (typeof price !== "number" || price < 0)) {
+      return c.json({ error: "Price must be a positive number" }, 400);
+    }
 
     await c.env.DB.prepare(
-      `UPDATE products 
-       SET name = ?, description = ?, price = ?, image_url = ?, category = ?, available = ?, updated_at = CURRENT_TIMESTAMP
+      `UPDATE products
+       SET name = ?, description = ?, price = ?, image_url = ?, category = ?, available = ?, product_type = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`
     )
       .bind(
@@ -92,6 +103,7 @@ products.put("/:id", authMiddleware, async (c) => {
         image_url || null,
         category || null,
         available,
+        product_type || "backwerk",
         id
       )
       .run();
