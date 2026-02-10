@@ -1,8 +1,25 @@
 import { Hono } from "hono";
-import { Env, Order, OrderItem, CreateOrderRequest, Product } from "../types";
-import { authMiddleware } from "../middleware/auth";
+import { Env, Order, OrderItem, CreateOrderRequest, Product, Location } from "../types";
+import { authMiddleware, requireRole } from "../middleware/auth";
 
 const orders = new Hono<{ Bindings: Env }>();
+
+// Interface fuer Daily Orders Response
+interface DailyOrderGroup {
+  location_id: number | null;
+  location_name: string;
+  delivery_time: string;
+  order_type: string;
+  orders: Array<{
+    id: number;
+    orderer_name: string | null;
+    customer_name: string | null;
+    customer_address: string | null;
+    notes: string | null;
+    status: string;
+    items: OrderItem[];
+  }>;
+}
 
 // POST neue Bestellung erstellen (öffentlich für externe, authentifiziert für interne)
 orders.post("/", async (c) => {
@@ -150,16 +167,105 @@ orders.post("/", async (c) => {
   }
 });
 
-// GET alle Bestellungen (nur Admin)
+// GET alle Bestellungen (Admin sieht alle, andere nur eigene)
 orders.get("/", authMiddleware, async (c) => {
   try {
     const { results } = await c.env.DB.prepare(
-      "SELECT * FROM orders ORDER BY created_at DESC"
-    ).all<Order>();
+      `SELECT o.*, l.name as location_name
+       FROM orders o
+       LEFT JOIN locations l ON o.location_id = l.id
+       ORDER BY o.created_at DESC`
+    ).all<Order & { location_name: string | null }>();
 
     return c.json({ orders: results });
   } catch (error) {
     return c.json({ error: "Failed to fetch orders" }, 500);
+  }
+});
+
+// GET Tagesbestellungen (Admin + Backstube)
+orders.get("/daily", authMiddleware, requireRole("admin", "backstube"), async (c) => {
+  try {
+    const date = c.req.query("date");
+
+    if (!date) {
+      return c.json({ error: "Date parameter is required (YYYY-MM-DD)" }, 400);
+    }
+
+    // Alle Bestellungen fuer das Datum laden
+    const { results: ordersData } = await c.env.DB.prepare(
+      `SELECT o.*, l.name as location_name
+       FROM orders o
+       LEFT JOIN locations l ON o.location_id = l.id
+       WHERE o.delivery_date = ?
+       ORDER BY o.delivery_time, o.location_id`
+    )
+      .bind(date)
+      .all<Order & { location_name: string | null }>();
+
+    // Order Items fuer alle Bestellungen laden
+    const orderIds = ordersData.map((o) => o.id);
+    let allItems: OrderItem[] = [];
+
+    if (orderIds.length > 0) {
+      const placeholders = orderIds.map(() => "?").join(",");
+      const { results: items } = await c.env.DB.prepare(
+        `SELECT * FROM order_items WHERE order_id IN (${placeholders})`
+      )
+        .bind(...orderIds)
+        .all<OrderItem>();
+      allItems = items;
+    }
+
+    // Gruppieren nach Zielort und Lieferzeit
+    const groupMap = new Map<string, DailyOrderGroup>();
+
+    for (const order of ordersData) {
+      const groupKey =
+        order.order_type === "internal"
+          ? `internal_${order.location_id}_${order.delivery_time}`
+          : `external_${order.customer_address || "keine"}_${order.delivery_time}`;
+
+      if (!groupMap.has(groupKey)) {
+        groupMap.set(groupKey, {
+          location_id: order.location_id,
+          location_name:
+            order.order_type === "internal"
+              ? order.location_name || "Unbekannt"
+              : order.customer_address || "Externe Lieferung",
+          delivery_time: order.delivery_time || "",
+          order_type: order.order_type,
+          orders: [],
+        });
+      }
+
+      const group = groupMap.get(groupKey)!;
+      const orderItems = allItems.filter((item) => item.order_id === order.id);
+
+      group.orders.push({
+        id: order.id,
+        orderer_name: order.orderer_name,
+        customer_name: order.customer_name,
+        customer_address: order.customer_address,
+        notes: order.notes,
+        status: order.status,
+        items: orderItems,
+      });
+    }
+
+    // Als Array zurueckgeben, sortiert nach Lieferzeit
+    const groups = Array.from(groupMap.values()).sort((a, b) =>
+      a.delivery_time.localeCompare(b.delivery_time)
+    );
+
+    return c.json({
+      date,
+      groups,
+      total_orders: ordersData.length,
+    });
+  } catch (error) {
+    console.error("Daily orders error:", error);
+    return c.json({ error: "Failed to fetch daily orders" }, 500);
   }
 });
 
@@ -188,8 +294,8 @@ orders.get("/:id", authMiddleware, async (c) => {
   }
 });
 
-// PATCH Bestellstatus aktualisieren (nur Admin)
-orders.patch("/:id/status", authMiddleware, async (c) => {
+// PATCH Bestellstatus aktualisieren (Admin + Backstube)
+orders.patch("/:id/status", authMiddleware, requireRole("admin", "backstube"), async (c) => {
   const id = c.req.param("id");
 
   try {

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { Env, Product } from "../types";
-import { authMiddleware } from "../middleware/auth";
+import { authMiddleware, requireRole } from "../middleware/auth";
 
 const products = new Hono<{ Bindings: Env }>();
 
@@ -39,7 +39,7 @@ products.get("/:id", async (c) => {
 });
 
 // POST neue Torte erstellen (nur Admin)
-products.post("/", authMiddleware, async (c) => {
+products.post("/", authMiddleware, requireRole("admin"), async (c) => {
   try {
     const body = await c.req.json();
     const { name, description, price, image_url, category, product_type } = body;
@@ -79,7 +79,7 @@ products.post("/", authMiddleware, async (c) => {
 });
 
 // PUT Torte aktualisieren (nur Admin)
-products.put("/:id", authMiddleware, async (c) => {
+products.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
   const id = c.req.param("id");
 
   try {
@@ -114,8 +114,8 @@ products.put("/:id", authMiddleware, async (c) => {
   }
 });
 
-// DELETE Torte löschen (nur Admin)
-products.delete("/:id", authMiddleware, async (c) => {
+// DELETE Torte loeschen (nur Admin)
+products.delete("/:id", authMiddleware, requireRole("admin"), async (c) => {
   const id = c.req.param("id");
 
   try {
