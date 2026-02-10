@@ -1,4 +1,20 @@
-const API_URL = import.meta.env.VITE_API_URL || "/api";
+import type {
+  Product,
+  CreateProductRequest,
+  UpdateProductRequest,
+  Order,
+  CreateOrderRequest,
+  User,
+  CreateUserRequest,
+  Location,
+  CreateLocationRequest,
+  UpdateLocationRequest,
+  DailyOrdersResponse,
+  ReportResponse,
+  ReportParams,
+} from "../types";
+
+const API_URL = (import.meta as { env: { VITE_API_URL?: string } }).env.VITE_API_URL || "/api";
 
 export class ApiClient {
   private baseUrl: string;
@@ -12,20 +28,20 @@ export class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const token = localStorage.getItem("auth-storage");
-    let authToken = null;
+    let authToken: string | null = null;
 
     if (token) {
       try {
         const parsed = JSON.parse(token);
         authToken = parsed.state?.token;
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
 
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     if (authToken) {
@@ -49,21 +65,21 @@ export class ApiClient {
 
   // Products
   async getProducts() {
-    return this.request<{ products: any[] }>("/products");
+    return this.request<{ products: Product[] }>("/products");
   }
 
   async getProduct(id: number) {
-    return this.request<{ product: any }>(`/products/${id}`);
+    return this.request<{ product: Product }>(`/products/${id}`);
   }
 
-  async createProduct(data: any) {
+  async createProduct(data: CreateProductRequest) {
     return this.request<{ success: boolean; id: number }>("/products", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateProduct(id: number, data: any) {
+  async updateProduct(id: number, data: UpdateProductRequest) {
     return this.request<{ success: boolean }>(`/products/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
@@ -77,7 +93,7 @@ export class ApiClient {
   }
 
   // Orders
-  async createOrder(data: any) {
+  async createOrder(data: CreateOrderRequest) {
     return this.request<{
       success: boolean;
       order_id: number;
@@ -89,11 +105,11 @@ export class ApiClient {
   }
 
   async getOrders() {
-    return this.request<{ orders: any[] }>("/orders");
+    return this.request<{ orders: Order[] }>("/orders");
   }
 
   async getOrder(id: number) {
-    return this.request<{ order: any }>(`/orders/${id}`);
+    return this.request<{ order: Order }>(`/orders/${id}`);
   }
 
   async updateOrderStatus(id: number, status: string) {
@@ -105,7 +121,7 @@ export class ApiClient {
 
   // Auth
   async login(email: string, password: string) {
-    return this.request<{ success: boolean; token: string; user: any }>(
+    return this.request<{ success: boolean; token: string; user: User }>(
       "/auth/login",
       {
         method: "POST",
@@ -115,14 +131,14 @@ export class ApiClient {
   }
 
   async getMe() {
-    return this.request<{ user: any }>("/auth/me");
+    return this.request<{ user: User }>("/auth/me");
   }
 
   async getUsers() {
-    return this.request<{ users: any[] }>("/auth/users");
+    return this.request<{ users: User[] }>("/auth/users");
   }
 
-  async createUser(data: any) {
+  async createUser(data: CreateUserRequest) {
     return this.request<{ success: boolean; id: number }>("/auth/users", {
       method: "POST",
       body: JSON.stringify(data),
@@ -131,21 +147,21 @@ export class ApiClient {
 
   // Locations
   async getLocations() {
-    return this.request<{ locations: any[] }>("/locations");
+    return this.request<{ locations: Location[] }>("/locations");
   }
 
   async getAllLocations() {
-    return this.request<{ locations: any[] }>("/locations/all");
+    return this.request<{ locations: Location[] }>("/locations/all");
   }
 
-  async createLocation(data: any) {
+  async createLocation(data: CreateLocationRequest) {
     return this.request<{ success: boolean; id: number }>("/locations", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
-  async updateLocation(id: number, data: any) {
+  async updateLocation(id: number, data: UpdateLocationRequest) {
     return this.request<{ success: boolean }>(`/locations/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
@@ -160,21 +176,11 @@ export class ApiClient {
 
   // Daily Orders (Backstube)
   async getDailyOrders(date: string) {
-    return this.request<{
-      date: string;
-      groups: any[];
-      total_orders: number;
-    }>(`/orders/daily?date=${date}`);
+    return this.request<DailyOrdersResponse>(`/orders/daily?date=${date}`);
   }
 
   // Reports
-  async getReport(params: {
-    from: string;
-    to: string;
-    location_id?: number;
-    product_type?: string;
-    order_type?: string;
-  }) {
+  async getReport(params: ReportParams) {
     const searchParams = new URLSearchParams({
       from: params.from,
       to: params.to,
@@ -183,7 +189,7 @@ export class ApiClient {
     if (params.product_type) searchParams.set("product_type", params.product_type);
     if (params.order_type) searchParams.set("order_type", params.order_type);
 
-    return this.request<any>(`/reports?${searchParams.toString()}`);
+    return this.request<ReportResponse>(`/reports?${searchParams.toString()}`);
   }
 
   getReportCsvUrl(params: {

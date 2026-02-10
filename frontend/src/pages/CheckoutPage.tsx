@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCartStore } from "../store/cartStore";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../api/client";
-import { Product, Location } from "../types";
+import { Product, Location, CreateOrderRequest } from "../types";
 
 type OrderType = "internal" | "external";
 
@@ -148,11 +148,11 @@ export default function CheckoutPage() {
         return;
       }
 
-      const orderData: Record<string, unknown> = {
+      const orderData: CreateOrderRequest = {
         order_type: orderType,
         delivery_date: formData.delivery_date,
         delivery_time: formData.delivery_time,
-        notes: formData.notes,
+        notes: formData.notes || undefined,
         items,
       };
 

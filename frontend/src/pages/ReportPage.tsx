@@ -2,58 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../api/client";
-import { Location } from "../types";
-
-interface ReportItem {
-  product_id: number;
-  product_name: string;
-  category: string | null;
-  product_type: string;
-  location_id: number | null;
-  location_name: string | null;
-  quantity: number;
-  unit_price: number;
-  total_value: number;
-}
-
-interface ReportSummary {
-  total_orders: number;
-  total_items: number;
-  total_value: number;
-  by_location: Array<{
-    location_id: number | null;
-    location_name: string | null;
-    order_count: number;
-    item_count: number;
-    total_value: number;
-  }>;
-  by_product: Array<{
-    product_id: number;
-    product_name: string;
-    category: string | null;
-    product_type: string;
-    total_quantity: number;
-    total_value: number;
-  }>;
-}
-
-interface ReportData {
-  period: { from: string; to: string };
-  filters: {
-    location_id: string | null;
-    product_type: string | null;
-    order_type: string | null;
-  };
-  items: ReportItem[];
-  summary: ReportSummary;
-}
+import { Location, ReportResponse } from "../types";
 
 export default function ReportPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
 
   const [locations, setLocations] = useState<Location[]>([]);
-  const [reportData, setReportData] = useState<ReportData | null>(null);
+  const [reportData, setReportResponse] = useState<ReportResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -108,7 +64,7 @@ export default function ReportPage() {
       if (filters.order_type) params.order_type = filters.order_type;
 
       const data = await api.getReport(params);
-      setReportData(data);
+      setReportResponse(data);
     } catch (err) {
       setError("Fehler beim Generieren des Reports");
       console.error(err);
@@ -130,20 +86,8 @@ export default function ReportPage() {
     if (filters.location_id) params.location_id = parseInt(filters.location_id);
     if (filters.product_type) params.product_type = filters.product_type;
 
-    // Token fuer authentifizierten Download
-    const token = localStorage.getItem("auth-storage");
-    let authToken = "";
-    if (token) {
-      try {
-        const parsed = JSON.parse(token);
-        authToken = parsed.state?.token || "";
-      } catch (e) {
-        // ignore
-      }
-    }
-
     const url = api.getReportCsvUrl(params);
-    // CSV im neuen Tab oeffnen (mit Auth-Header geht nicht direkt, daher Workaround)
+    // CSV im neuen Tab oeffnen
     window.open(url, "_blank");
   };
 

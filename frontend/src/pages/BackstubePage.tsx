@@ -2,35 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../api/client";
-
-interface OrderItem {
-  id: number;
-  product_name: string;
-  quantity: number;
-  price: number;
-}
-
-interface OrderGroup {
-  location_id: number | null;
-  location_name: string;
-  delivery_time: string;
-  order_type: string;
-  orders: Array<{
-    id: number;
-    orderer_name: string | null;
-    customer_name: string | null;
-    customer_address: string | null;
-    notes: string | null;
-    status: string;
-    items: OrderItem[];
-  }>;
-}
-
-interface DailyOrdersResponse {
-  date: string;
-  groups: OrderGroup[];
-  total_orders: number;
-}
+import { DailyOrdersResponse, DailyOrderGroup } from "../types";
 
 export default function BackstubePage() {
   const navigate = useNavigate();
@@ -83,7 +55,7 @@ export default function BackstubePage() {
     setSelectedDate(new Date().toISOString().split("T")[0]);
   };
 
-  const printDeliveryNote = (group: OrderGroup) => {
+  const printDeliveryNote = (group: DailyOrderGroup) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
