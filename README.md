@@ -1,14 +1,16 @@
 # Pensn Tortenbestellung
 
-Ein modernes Full-Stack Projekt für Tortenbestellungen, optimiert für Cloudflare Workers und Pages.
+Ein modernes Full-Stack Bestellsystem fuer Vollpension-Backwaren, optimiert fuer Cloudflare Workers und Pages.
 
-## 🏗️ Tech Stack
+## Tech Stack
 
 ### Backend
 
 - **Cloudflare Workers** - Serverless Backend
 - **Hono** - Schnelles Web Framework
 - **D1 Database** - Cloudflare's SQLite Database
+- **JWT (jose)** - Token-basierte Authentifizierung
+- **bcryptjs** - Passwort-Hashing
 - **TypeScript** - Type Safety
 
 ### Frontend
@@ -19,14 +21,21 @@ Ein modernes Full-Stack Projekt für Tortenbestellungen, optimiert für Cloudfla
 - **Zustand** - State Management
 - **React Router** - Routing
 
-## 📁 Projekt-Struktur
+## Projekt-Struktur
 
 ```
 pensn_tortenbestellung/
 ├── backend/                  # Cloudflare Workers API
 │   ├── src/
-│   │   ├── routes/          # API Routes (products, orders, auth)
-│   │   ├── middleware/      # Auth Middleware
+│   │   ├── routes/          # API Routes
+│   │   │   ├── auth.ts      # Authentifizierung
+│   │   │   ├── products.ts  # Produkte CRUD
+│   │   │   ├── orders.ts    # Bestellungen
+│   │   │   ├── locations.ts # Standorte
+│   │   │   └── reports.ts   # Finanzauswertungen
+│   │   ├── middleware/
+│   │   │   ├── auth.ts      # JWT Auth + Role-based Access
+│   │   │   └── rateLimit.ts # Rate Limiting
 │   │   ├── types.ts         # TypeScript Types
 │   │   └── index.ts         # Main Entry Point
 │   ├── migrations/          # D1 Database Migrations
@@ -36,17 +45,31 @@ pensn_tortenbestellung/
 ├── frontend/                 # React Frontend
 │   ├── src/
 │   │   ├── pages/           # Page Components
+│   │   │   ├── HomePage.tsx       # Produktuebersicht
+│   │   │   ├── ProductPage.tsx    # Produktdetails
+│   │   │   ├── CartPage.tsx       # Warenkorb
+│   │   │   ├── CheckoutPage.tsx   # Bestellung aufgeben
+│   │   │   ├── LoginPage.tsx      # Login
+│   │   │   ├── AdminPage.tsx      # Admin Dashboard
+│   │   │   ├── BackstubePage.tsx  # Backstube Tagesuebersicht
+│   │   │   └── ReportPage.tsx     # Finanzauswertungen
 │   │   ├── store/           # Zustand Stores
-│   │   ├── api/             # API Client
-│   │   ├── types.ts         # TypeScript Types
-│   │   └── App.tsx          # Main App Component
+│   │   │   ├── authStore.ts # Auth State
+│   │   │   └── cartStore.ts # Warenkorb State
+│   │   ├── api/
+│   │   │   └── client.ts    # Typisierter API Client
+│   │   ├── types.ts         # Gemeinsame TypeScript Types
+│   │   └── App.tsx          # Main App mit Routing
 │   ├── public/
 │   └── package.json
 │
-└── package.json             # Root Package (Workspaces)
+├── Pflichtenheft_Pensn_Backwaren.md  # Anforderungsdokumentation
+├── OFFENE_FRAGEN.md                   # Offene Fragen & Status
+├── CHANGELOG.md                       # Aenderungsprotokoll
+└── package.json                       # Root Package (Workspaces)
 ```
 
-## 🚀 Installation
+## Installation
 
 ### 1. Repository klonen und Dependencies installieren
 
@@ -65,7 +88,7 @@ cd backend
 npx wrangler d1 create tortenbestellung-db
 ```
 
-Kopiere die `database_id` aus dem Output und füge sie in `backend/wrangler.toml` ein:
+Kopiere die `database_id` aus dem Output und fuege sie in `backend/wrangler.toml` ein:
 
 ```toml
 [[d1_databases]]
@@ -74,16 +97,16 @@ database_name = "tortenbestellung-db"
 database_id = "deine-database-id-hier"
 ```
 
-### 3. Database Migrations ausführen
+### 3. Database Migrations ausfuehren
 
-Lokal (für Development):
+Lokal (fuer Development):
 
 ```bash
 cd backend
 npm run db:migrate
 ```
 
-Für Production:
+Fuer Production:
 
 ```bash
 cd backend
@@ -96,6 +119,7 @@ npm run db:migrate:prod
 
 ```
 ENVIRONMENT=development
+JWT_SECRET=your-secret-key-here
 ```
 
 **Frontend** (`frontend/.env`):
@@ -104,13 +128,7 @@ ENVIRONMENT=development
 VITE_API_URL=http://localhost:8787/api
 ```
 
-Für Production (Cloudflare Pages):
-
-```
-VITE_API_URL=https://deine-api.workers.dev/api
-```
-
-## 🏃 Development
+## Development
 
 ### Alles gleichzeitig starten (vom Root):
 
@@ -134,26 +152,45 @@ cd frontend
 npm run dev
 ```
 
-Frontend ist dann verfügbar unter: `http://localhost:3000`
-Backend API unter: `http://localhost:8787`
+## Features
 
-## 📦 Features
+### Oeffentliche Features
 
-### Öffentliche Features
+- Produktuebersicht (Backwerk / Merchandising)
+- Kategorien-Filter
+- Detailansicht fuer jedes Produkt
+- Warenkorb mit LocalStorage Persistierung
+- Checkout-Prozess (intern & extern)
+- Responsive Design
 
-- ✅ Tortenübersicht mit Bildern
-- ✅ Kategorien-Filter
-- ✅ Detailansicht für jede Torte
-- ✅ Warenkorb mit LocalStorage Persistierung
-- ✅ Checkout-Prozess mit Kundenformular
-- ✅ Responsive Design
+### Admin Features
 
-### Admin Features (geschützt)
+- Produkt-Verwaltung (CRUD)
+- Bestellungs-Uebersicht mit Statusverwaltung
+- Standort-Verwaltung
+- User-Verwaltung mit Rollen
 
-- ✅ Produkt-Verwaltung (CRUD)
-- ✅ Bestellungs-Übersicht
-- ✅ Bestellstatus-Verwaltung
-- ✅ User-Verwaltung
+### Backstube Features
+
+- Tagesuebersicht aller Bestellungen
+- Gruppierung nach Lieferort und -zeit
+- Lieferschein-Druck
+- Status-Updates fuer einzelne Bestellungen
+
+### Finanzauswertung (Admin)
+
+- Flexible Zeitraum-Filter
+- Filter nach Standort, Produkttyp, Bestelltyp
+- Aggregation nach Standort und Produkt
+- CSV-Export
+
+## Benutzerrollen
+
+| Rolle     | Rechte                                           |
+|-----------|--------------------------------------------------|
+| admin     | Vollzugriff auf alle Funktionen                  |
+| backstube | Tagesuebersicht, Bestellstatus aendern           |
+| besteller | Interne Bestellungen aufgeben                    |
 
 ### Demo Admin-Zugangsdaten
 
@@ -162,123 +199,100 @@ E-Mail: admin@pensn.at
 Passwort: admin123
 ```
 
-## 🚀 Deployment auf Cloudflare
+## API Endpoints
 
-### Backend (Workers) deployen
+### Oeffentlich
 
-1. Bei Cloudflare anmelden:
+| Methode | Endpoint            | Beschreibung           |
+|---------|---------------------|------------------------|
+| GET     | /api/products       | Alle Produkte          |
+| GET     | /api/products/:id   | Einzelnes Produkt      |
+| POST    | /api/orders         | Bestellung erstellen   |
+
+### Authentifizierung
+
+| Methode | Endpoint           | Beschreibung     |
+|---------|--------------------|------------------|
+| POST    | /api/auth/login    | Login (JWT)      |
+| GET     | /api/auth/me       | Aktueller User   |
+
+### Geschuetzt (Auth erforderlich)
+
+| Methode | Endpoint                | Rolle        | Beschreibung                  |
+|---------|-------------------------|--------------|-------------------------------|
+| POST    | /api/products           | admin        | Produkt erstellen             |
+| PUT     | /api/products/:id       | admin        | Produkt aktualisieren         |
+| DELETE  | /api/products/:id       | admin        | Produkt loeschen              |
+| GET     | /api/orders             | alle         | Alle Bestellungen             |
+| GET     | /api/orders/:id         | alle         | Einzelne Bestellung           |
+| GET     | /api/orders/daily       | admin/back.  | Tagesbestellungen             |
+| PATCH   | /api/orders/:id/status  | admin/back.  | Bestellstatus aendern         |
+| GET     | /api/locations          | alle         | Aktive Standorte              |
+| GET     | /api/locations/all      | admin        | Alle Standorte                |
+| POST    | /api/locations          | admin        | Standort erstellen            |
+| PUT     | /api/locations/:id      | admin        | Standort aktualisieren        |
+| DELETE  | /api/locations/:id      | admin        | Standort loeschen             |
+| GET     | /api/auth/users         | admin        | Alle Users                    |
+| POST    | /api/auth/users         | admin        | User erstellen                |
+| GET     | /api/reports            | admin        | Finanzauswertung              |
+| GET     | /api/reports/export/csv | admin        | CSV-Export                    |
+
+## Database Schema
+
+### Tables
+
+- **users** - Benutzer mit Rollen
+- **products** - Produkte (Backwerk, Merch)
+- **locations** - Standorte/Theken
+- **orders** - Bestellungen (intern/extern)
+- **order_items** - Bestellpositionen
+
+Siehe `backend/migrations/` fuer das komplette Schema.
+
+## Development Scripts
+
+### Backend
+
+```bash
+npm run dev        # Development Server
+npm run build      # TypeScript pruefen
+npm run deploy     # Zu Cloudflare Workers deployen
+npm run db:migrate # Lokale DB Migration
+```
+
+### Frontend
+
+```bash
+npm run dev     # Development Server
+npm run build   # Production Build
+npm run preview # Preview Production Build
+```
+
+## Deployment auf Cloudflare
+
+### Backend (Workers)
 
 ```bash
 cd backend
 npx wrangler login
-```
-
-2. Database ID in `wrangler.toml` aktualisieren (siehe Installation Schritt 2)
-
-3. Production Database migrieren:
-
-```bash
 npm run db:migrate:prod
-```
-
-4. Backend deployen:
-
-```bash
 npm run deploy
 ```
 
-Die Worker URL notieren (z.B. `https://pensn-tortenbestellung-api.your-subdomain.workers.dev`)
-
-### Frontend (Pages) deployen
-
-1. Frontend bauen:
+### Frontend (Pages)
 
 ```bash
 cd frontend
 npm run build
-```
-
-2. Zu Cloudflare Pages deployen:
-
-```bash
 npx wrangler pages deploy dist
 ```
 
-3. Bei Cloudflare Pages die Environment Variable setzen:
-   - Gehe zu deinem Pages Projekt
-   - Settings → Environment Variables
-   - Füge hinzu: `VITE_API_URL` = `https://deine-worker-url.workers.dev/api`
-   - Rebuild auslösen
+Environment Variable `VITE_API_URL` in Cloudflare Pages setzen.
 
-## 📊 Database Schema
-
-### Tables
-
-- **users** - Admin Benutzer
-- **products** - Torten/Produkte
-- **orders** - Bestellungen
-- **order_items** - Bestellpositionen
-
-Siehe `backend/migrations/0001_initial_schema.sql` für das komplette Schema.
-
-## 🔧 API Endpoints
-
-### Öffentlich
-
-- `GET /api/products` - Alle Produkte
-- `GET /api/products/:id` - Einzelnes Produkt
-- `POST /api/orders` - Bestellung erstellen
-
-### Geschützt (Auth erforderlich)
-
-- `POST /api/products` - Produkt erstellen
-- `PUT /api/products/:id` - Produkt aktualisieren
-- `DELETE /api/products/:id` - Produkt löschen
-- `GET /api/orders` - Alle Bestellungen
-- `GET /api/orders/:id` - Einzelne Bestellung
-- `PATCH /api/orders/:id/status` - Bestellstatus ändern
-- `POST /api/auth/login` - Login
-- `GET /api/auth/me` - Aktueller User
-- `GET /api/auth/users` - Alle Users
-- `POST /api/auth/users` - User erstellen
-
-## 🛠️ Development Scripts
-
-### Root
-
-- `npm run dev` - Backend + Frontend gleichzeitig
-- `npm run build` - Alles bauen
-- `npm run deploy` - Alles deployen
-
-### Backend
-
-- `npm run dev` - Development Server
-- `npm run deploy` - Zu Cloudflare Workers deployen
-- `npm run db:migrate` - Lokale DB Migration
-- `npm run db:migrate:prod` - Production DB Migration
-
-### Frontend
-
-- `npm run dev` - Development Server
-- `npm run build` - Production Build
-- `npm run preview` - Preview Production Build
-- `npm run deploy` - Zu Cloudflare Pages deployen
-
-## 📝 Todos für Production
-
-- [ ] JWT statt Basic Auth implementieren
-- [ ] Rate Limiting hinzufügen
-- [ ] Bilder-Upload Funktion (z.B. Cloudflare Images)
-- [ ] E-Mail Benachrichtigungen (z.B. mit Resend)
-- [ ] Zahlungsintegration (z.B. Stripe)
-- [ ] Analytics (z.B. Cloudflare Web Analytics)
-- [ ] SEO Optimierung
-- [ ] Sitemap Generator
-
-## 📄 Lizenz
+## Lizenz
 
 MIT
 
-## 👤 Autor
+## Autor
 
 Pensn Team
