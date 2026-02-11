@@ -10,14 +10,22 @@ import reports from "./routes/reports";
 
 const app = new Hono<{ Bindings: Env }>();
 
-// CORS für Frontend - eingeschränkt auf erlaubte Domains
+// CORS für Frontend - erlaubt alle Origins für jetzt (kann später eingeschränkt werden)
 app.use(
   "/*",
   cors({
-    origin: ["https://pensn-frontend.pages.dev", "http://localhost:5173", "http://localhost:3000"],
+    origin: (origin) => {
+      // Allow all pages.dev subdomains, localhost, and the main frontend
+      if (!origin) return "https://pensn-frontend.pages.dev";
+      if (origin.endsWith(".pages.dev")) return origin;
+      if (origin.includes("localhost")) return origin;
+      return "https://pensn-frontend.pages.dev";
+    },
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     credentials: true,
+    exposeHeaders: ["Content-Length"],
+    maxAge: 600,
   })
 );
 

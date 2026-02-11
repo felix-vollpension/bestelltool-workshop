@@ -88,10 +88,10 @@ auth.post("/users", authMiddleware, async (c) => {
     }
 
     // Validate role
-    const validRoles = ["admin", "backstube", "besteller"];
-    const userRole = role || "besteller";
+    const validRoles = ["admin", "baker", "user"];
+    const userRole = role || "user";
     if (!validRoles.includes(userRole)) {
-      return c.json({ error: "Invalid role. Must be: admin, backstube, or besteller" }, 400);
+      return c.json({ error: "Invalid role. Must be: admin, baker, or user" }, 400);
     }
 
     // Check if email already exists

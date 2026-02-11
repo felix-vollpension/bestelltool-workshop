@@ -93,7 +93,7 @@ export default function LoginPage() {
 
         <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
           <p className="font-semibold mb-1">Demo-Zugangsdaten:</p>
-          <p>E-Mail: admin@pensn.at</p>
+          <p>E-Mail: admin@vollpension.wien</p>
           <p>Passwort: admin123</p>
         </div>
       </div>
