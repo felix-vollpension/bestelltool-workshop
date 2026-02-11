@@ -207,6 +207,41 @@ export class ApiClient {
 
     return `${this.baseUrl}/reports/export/csv?${searchParams.toString()}`;
   }
+
+  // Feedback
+  async createFeedback(data: {
+    type: "bug" | "improvement" | "question";
+    description: string;
+    page?: string;
+    reported_by?: string;
+  }) {
+    return this.request<{ success: boolean; id: number; mailto: string }>("/feedback", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getFeedback(status?: "open" | "closed") {
+    const url = status ? `/feedback?status=${status}` : "/feedback";
+    return this.request<{
+      feedback: Array<{
+        id: number;
+        type: string;
+        description: string;
+        page: string | null;
+        reported_by: string | null;
+        status: string;
+        created_at: string;
+      }>;
+    }>(url);
+  }
+
+  async updateFeedbackStatus(id: number, status: "open" | "closed") {
+    return this.request<{ success: boolean }>(`/feedback/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  }
 }
 
 export const api = new ApiClient();

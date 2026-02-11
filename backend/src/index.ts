@@ -7,6 +7,7 @@ import orders from "./routes/orders";
 import auth from "./routes/auth";
 import locations from "./routes/locations";
 import reports from "./routes/reports";
+import feedback from "./routes/feedback";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -50,5 +51,6 @@ app.route("/api/orders", orders);
 app.route("/api/auth", auth);
 app.route("/api/locations", locations);
 app.route("/api/reports", reports);
+app.route("/api/feedback", feedback);
 
 export default app;
