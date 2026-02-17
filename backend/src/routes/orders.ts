@@ -184,7 +184,7 @@ orders.get("/", authMiddleware, async (c) => {
 });
 
 // GET Tagesbestellungen (Admin + Backstube)
-orders.get("/daily", authMiddleware, requireRole("admin", "baker"), async (c) => {
+orders.get("/daily", authMiddleware, requireRole("admin", "backstube"), async (c) => {
   try {
     const date = c.req.query("date");
 
@@ -295,7 +295,7 @@ orders.get("/:id", authMiddleware, async (c) => {
 });
 
 // PATCH Bestellstatus aktualisieren (Admin + Backstube)
-orders.patch("/:id/status", authMiddleware, requireRole("admin", "baker"), async (c) => {
+orders.patch("/:id/status", authMiddleware, requireRole("admin", "backstube"), async (c) => {
   const id = c.req.param("id");
 
   try {

@@ -11,8 +11,8 @@ import { FeedbackButton } from "./components/FeedbackButton";
 function App() {
   const { user, logout, isAuthenticated } = useAuthStore();
 
-  const isBesteller = () => user?.role === "user";
-  const isBackstube = () => user?.role === "baker";
+  const isBesteller = () => user?.role === "besteller";
+  const isBackstube = () => user?.role === "backstube";
   const isAdmin = () => user?.role === "admin";
 
   const canAccessBestellen = () => isAdmin() || isBesteller();
