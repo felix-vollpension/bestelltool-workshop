@@ -136,6 +136,15 @@ export default function BackstubePage() {
     setWeekStartDate(monday.toISOString().split("T")[0]);
   };
 
+  const escapeHtml = (str: string): string => {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  };
+
   const printDeliveryNote = (group: DailyOrderGroup) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
@@ -167,7 +176,7 @@ export default function BackstubePage() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Lieferschein - ${group.location_name}</title>
+        <title>Lieferschein - ${escapeHtml(group.location_name)}</title>
         <style>
           body {
             font-family: Arial, sans-serif;
@@ -243,7 +252,7 @@ export default function BackstubePage() {
 
         <div class="meta">
           <div>
-            <div class="meta-item"><span class="meta-label">Zielort:</span> ${group.location_name}</div>
+            <div class="meta-item"><span class="meta-label">Zielort:</span> ${escapeHtml(group.location_name)}</div>
             <div class="meta-item"><span class="meta-label">Bestelltyp:</span> ${group.order_type === "internal" ? "Intern" : "Extern"}</div>
           </div>
           <div>
@@ -265,7 +274,7 @@ export default function BackstubePage() {
               .map(
                 (p) => `
               <tr>
-                <td>${p.name}</td>
+                <td>${escapeHtml(p.name)}</td>
                 <td class="quantity">${p.quantity}</td>
               </tr>
             `
@@ -282,7 +291,7 @@ export default function BackstubePage() {
             <ul>
               ${group.orders
                 .filter((o) => o.notes)
-                .map((o) => `<li>${o.notes}</li>`)
+                .map((o) => `<li>${escapeHtml(o.notes!)}</li>`)
                 .join("")}
             </ul>
           </div>
