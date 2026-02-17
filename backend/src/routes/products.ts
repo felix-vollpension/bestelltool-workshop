@@ -48,9 +48,18 @@ products.post("/", authMiddleware, requireRole("admin"), async (c) => {
       return c.json({ error: "Name and price are required" }, 400);
     }
 
-    // Input-Validierung: Preis muss positiv sein
+    // Input-Validierung
     if (typeof price !== "number" || price < 0) {
       return c.json({ error: "Price must be a positive number" }, 400);
+    }
+    if (price > 99999) {
+      return c.json({ error: "Price exceeds maximum" }, 400);
+    }
+    if (name.length > 200) {
+      return c.json({ error: "Name too long" }, 400);
+    }
+    if (description && description.length > 2000) {
+      return c.json({ error: "Description too long" }, 400);
     }
 
     const result = await c.env.DB.prepare(

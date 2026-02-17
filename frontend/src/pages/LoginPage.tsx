@@ -25,7 +25,14 @@ export default function LoginPage() {
 
       if (response.success) {
         login(response.token, response.user);
-        navigate("/admin");
+        const role = response.user.role;
+        if (role === "backstube") {
+          navigate("/backstube");
+        } else if (role === "besteller") {
+          navigate("/");
+        } else {
+          navigate("/admin");
+        }
       }
     } catch (err) {
       setError("Login fehlgeschlagen. Bitte überprüfen Sie Ihre Zugangsdaten.");
@@ -92,9 +99,7 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
-          <p className="font-semibold mb-1">Demo-Zugangsdaten:</p>
-          <p>E-Mail: admin@vollpension.wien</p>
-          <p>Passwort: admin123</p>
+          <p>Zugangsdaten erhalten Sie von der IT-Abteilung.</p>
         </div>
       </div>
     </div>

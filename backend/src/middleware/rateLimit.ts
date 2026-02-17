@@ -76,7 +76,3 @@ export const rateLimitNormal = rateLimit({
   maxRequests: 60, // 60 Anfragen pro Minute
 });
 
-export const rateLimitRelaxed = rateLimit({
-  windowMs: 60 * 1000, // 1 Minute
-  maxRequests: 120, // 120 Anfragen pro Minute (für öffentliche Endpunkte)
-});

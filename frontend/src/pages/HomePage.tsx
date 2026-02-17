@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../api/client";
 import { Product, Location, CreateOrderRequest } from "../types";
-import { useCartStore } from "../store/cartStore";
 
 type ProductTypeFilter = "backwerk" | "merch";
 
@@ -53,7 +52,6 @@ export default function HomePage() {
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [orderError, setOrderError] = useState<string>("");
 
-  const { clearCart } = useCartStore();
 
   useEffect(() => {
     loadData();
@@ -182,7 +180,6 @@ export default function HomePage() {
 
       await api.createOrder(orderData);
       setOrderSuccess(true);
-      clearCart();
 
       // Reset quantities
       const resetQuantities: Record<number, number> = {};

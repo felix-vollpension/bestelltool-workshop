@@ -29,6 +29,10 @@ feedback.post("/", async (c) => {
       return c.json({ error: "Invalid type. Must be: bug, improvement, or question" }, 400);
     }
 
+    if (description.length > 5000) {
+      return c.json({ error: "Description too long (max 5000 chars)" }, 400);
+    }
+
     const result = await c.env.DB.prepare(
       "INSERT INTO feedback (type, description, page, reported_by) VALUES (?, ?, ?, ?)"
     )
