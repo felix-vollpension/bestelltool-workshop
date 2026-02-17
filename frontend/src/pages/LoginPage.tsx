@@ -8,7 +8,7 @@ export default function LoginPage() {
   const login = useAuthStore((state) => state.login);
 
   const [formData, setFormData] = useState({
-    email: "",
+    email: "admin@vollpension.wien",
     password: "",
   });
 
@@ -98,8 +98,9 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
-          <p>Zugangsdaten erhalten Sie von der IT-Abteilung.</p>
+        <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600 space-y-1">
+          <p className="font-semibold">Zugangsdaten:</p>
+          <p>Admin: admin@vollpension.wien / Vollpension2026!</p>
         </div>
       </div>
     </div>
