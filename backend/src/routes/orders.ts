@@ -45,12 +45,19 @@ orders.post("/", async (c) => {
       return c.json({ error: "At least one item is required" }, 400);
     }
 
+    if (items.length > 50) {
+      return c.json({ error: "Maximum 50 items per order" }, 400);
+    }
+
     for (const item of items) {
       if (!item.quantity || item.quantity <= 0) {
         return c.json({ error: "Quantity must be greater than 0" }, 400);
       }
       if (!Number.isInteger(item.quantity)) {
         return c.json({ error: "Quantity must be an integer" }, 400);
+      }
+      if (item.quantity > 999) {
+        return c.json({ error: "Quantity must be at most 999" }, 400);
       }
     }
 
@@ -77,6 +84,20 @@ orders.post("/", async (c) => {
     }
     if (!delivery_time) {
       return c.json({ error: "Delivery time is required" }, 400);
+    }
+
+    // String-Längen validieren
+    if (notes && notes.length > 1000) {
+      return c.json({ error: "Notes must be at most 1000 characters" }, 400);
+    }
+    if (customer_name && customer_name.length > 200) {
+      return c.json({ error: "Customer name too long" }, 400);
+    }
+    if (customer_address && customer_address.length > 500) {
+      return c.json({ error: "Customer address too long" }, 400);
+    }
+    if (orderer_name && orderer_name.length > 200) {
+      return c.json({ error: "Orderer name too long" }, 400);
     }
 
     // Preise aus DB holen und validieren
