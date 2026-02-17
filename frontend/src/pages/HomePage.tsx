@@ -536,6 +536,11 @@ export default function HomePage() {
                   {orderLoading ? "Wird gesendet..." : "Bestellung aufgeben"}
                 </button>
 
+                {!canOrder() && getTotalItems() === 0 && (
+                  <p className="text-xs text-amber-600 text-center">
+                    Bitte links bei den Produkten mit +/- Mengen auswaehlen
+                  </p>
+                )}
                 {!canOrder() && getTotalItems() > 0 && (
                   <p className="text-xs text-gray-400 text-center">
                     Bitte alle Felder ausfuellen
