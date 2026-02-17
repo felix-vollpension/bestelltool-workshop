@@ -307,7 +307,7 @@ orders.patch("/:id/status", authMiddleware, requireRole("admin", "backstube"), a
         "confirmed",
         "preparing",
         "ready",
-        "completed",
+        "delivered",
         "cancelled",
       ].includes(status)
     ) {

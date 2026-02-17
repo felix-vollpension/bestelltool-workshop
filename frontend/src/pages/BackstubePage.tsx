@@ -321,7 +321,7 @@ export default function BackstubePage() {
     confirmed: "Bestaetigt",
     preparing: "In Vorbereitung",
     ready: "Bereit",
-    completed: "Abgeschlossen",
+    delivered: "Geliefert",
     cancelled: "Storniert",
   };
 
@@ -330,7 +330,7 @@ export default function BackstubePage() {
     confirmed: "bg-blue-100 text-blue-800",
     preparing: "bg-orange-100 text-orange-800",
     ready: "bg-green-100 text-green-800",
-    completed: "bg-gray-100 text-gray-800",
+    delivered: "bg-gray-100 text-gray-800",
     cancelled: "bg-red-100 text-red-800",
   };
 

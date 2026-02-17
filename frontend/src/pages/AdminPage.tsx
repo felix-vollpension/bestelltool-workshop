@@ -475,7 +475,7 @@ function OrdersTab() {
     "confirmed",
     "preparing",
     "ready",
-    "completed",
+    "delivered",
     "cancelled",
   ];
   const statusLabels: Record<string, string> = {
@@ -483,7 +483,7 @@ function OrdersTab() {
     confirmed: "Bestaetigt",
     preparing: "In Vorbereitung",
     ready: "Bereit",
-    completed: "Abgeschlossen",
+    delivered: "Geliefert",
     cancelled: "Storniert",
   };
 
