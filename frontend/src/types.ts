@@ -72,12 +72,6 @@ export interface UpdateLocationRequest {
   active?: number;
 }
 
-// Cart types
-export interface CartItem {
-  product: Product;
-  quantity: number;
-}
-
 // Order types
 export interface OrderItem {
   id: number;
