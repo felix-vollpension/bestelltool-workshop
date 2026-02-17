@@ -25,7 +25,14 @@ export default function LoginPage() {
 
       if (response.success) {
         login(response.token, response.user);
-        navigate("/admin");
+        const role = response.user.role;
+        if (role === "backstube") {
+          navigate("/backstube");
+        } else if (role === "besteller") {
+          navigate("/");
+        } else {
+          navigate("/admin");
+        }
       }
     } catch (err) {
       setError("Login fehlgeschlagen. Bitte überprüfen Sie Ihre Zugangsdaten.");
