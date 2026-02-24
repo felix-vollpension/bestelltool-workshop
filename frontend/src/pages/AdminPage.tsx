@@ -6,7 +6,15 @@ import { Product, Order, Location } from "../types";
 
 type TabType = "products" | "orders" | "users" | "locations";
 
-const BACKWERK_CATEGORIES = ["Buchteln", "Torten", "Sonderbackwerk"];
+const BACKWERK_CATEGORIES = [
+  "Buchteln",
+  "Torten",
+  "Sonderbackwerk",
+  "Rohlinge",
+  "Fertige Kuchen",
+  "Tortenbestellungen 18cm",
+  "Tortenbestellungen 26cm",
+];
 
 export default function AdminPage() {
   const navigate = useNavigate();
@@ -261,7 +269,8 @@ function ProductForm({
       }
       onSave();
     } catch (error) {
-      alert("Fehler beim Speichern");
+      const message = error instanceof Error ? error.message : "Unbekannter Fehler";
+      alert(`Fehler beim Speichern: ${message}`);
     }
   };
 
@@ -398,8 +407,9 @@ function ProductForm({
             Bild URL
           </label>
           <input
-            type="url"
+            type="text"
             className="input-field"
+            placeholder="https://..."
             value={formData.image_url}
             onChange={(e) =>
               setFormData({ ...formData, image_url: e.target.value })
