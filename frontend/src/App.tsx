@@ -6,7 +6,6 @@ import LoginPage from "./pages/LoginPage";
 import BackstubePage from "./pages/BackstubePage";
 import ReportPage from "./pages/ReportPage";
 import MyOrdersPage from "./pages/MyOrdersPage";
-import { FeedbackButton } from "./components/FeedbackButton";
 
 function App() {
   const { user, logout, isAuthenticated } = useAuthStore();
@@ -204,9 +203,6 @@ function App() {
             <p className="text-xs text-gray-500">Pensn Bestellsystem &middot; Vollpension &copy; 2026</p>
           </div>
         </footer>
-
-        {/* Feedback Button */}
-        <FeedbackButton />
       </div>
     </Router>
   );
