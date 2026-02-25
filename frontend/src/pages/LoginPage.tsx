@@ -98,8 +98,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600 space-y-1">
-          <p>Zugangsdaten erhalten Sie von Ihrem Administrator.</p>
+        <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
+          <p>Passwort beim Admin anfragen.</p>
         </div>
       </div>
     </div>
