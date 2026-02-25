@@ -67,6 +67,14 @@ locations.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
   const id = c.req.param("id");
 
   try {
+    const existing = await c.env.DB.prepare("SELECT * FROM locations WHERE id = ?")
+      .bind(id)
+      .first<Location>();
+
+    if (!existing) {
+      return c.json({ error: "Location not found" }, 404);
+    }
+
     const { name, type, address, active } = await c.req.json();
 
     if (!name || !type) {

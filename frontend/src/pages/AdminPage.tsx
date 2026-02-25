@@ -812,6 +812,7 @@ function UsersTab() {
   const [users, setUsers] = useState<{ id: number; name: string; email: string; role: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -836,6 +837,7 @@ function UsersTab() {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateError("");
 
     try {
       await api.createUser(formData);
@@ -843,7 +845,8 @@ function UsersTab() {
       setFormData({ email: "", password: "", name: "", role: "besteller" });
       loadUsers();
     } catch (error) {
-      alert("Fehler beim Erstellen des Benutzers");
+      const message = error instanceof Error ? error.message : "Unbekannter Fehler";
+      setCreateError(message);
     }
   };
 
@@ -874,6 +877,11 @@ function UsersTab() {
             Neuer Benutzer
           </h3>
           <form onSubmit={handleCreateUser} className="space-y-4">
+            {createError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+                {createError}
+              </div>
+            )}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Name

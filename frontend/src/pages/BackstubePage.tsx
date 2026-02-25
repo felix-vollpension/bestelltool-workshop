@@ -95,14 +95,26 @@ export default function BackstubePage() {
     setError("");
     try {
       const days = getWeekDays(weekStartDate);
-      const responses = await Promise.all(
+      const results = await Promise.allSettled(
         days.map((day) => api.getDailyOrders(day))
       );
       const newWeekData: WeekData = {};
+      const failures: string[] = [];
       days.forEach((day, index) => {
-        newWeekData[day] = responses[index];
+        const result = results[index];
+        if (result.status === "fulfilled") {
+          newWeekData[day] = result.value;
+        } else {
+          failures.push(day);
+          newWeekData[day] = { date: day, groups: [], total_orders: 0 };
+        }
       });
       setWeekData(newWeekData);
+      if (failures.length > 0 && failures.length < 7) {
+        setError(`Daten fuer ${failures.length} Tag(e) konnten nicht geladen werden`);
+      } else if (failures.length === 7) {
+        setError("Fehler beim Laden der Wochenbestellungen. Bitte erneut versuchen.");
+      }
     } catch (err) {
       setError("Fehler beim Laden der Wochenbestellungen");
       console.error(err);
@@ -782,8 +794,10 @@ export default function BackstubePage() {
 }
 
 function getWeekNumber(dateStr: string): number {
-  const date = new Date(dateStr);
-  const firstDayOfYear = new Date(date.getFullYear(), 0, 1);
-  const pastDaysOfYear = (date.getTime() - firstDayOfYear.getTime()) / 86400000;
-  return Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+  const date = new Date(dateStr + "T12:00:00");
+  const thursday = new Date(date);
+  thursday.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7));
+  const firstThursday = new Date(thursday.getFullYear(), 0, 4);
+  firstThursday.setDate(firstThursday.getDate() + 3 - ((firstThursday.getDay() + 6) % 7));
+  return 1 + Math.round((thursday.getTime() - firstThursday.getTime()) / (7 * 86400000));
 }

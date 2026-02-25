@@ -33,17 +33,30 @@ feedback.post("/", async (c) => {
       return c.json({ error: "Description too long (max 5000 chars)" }, 400);
     }
 
+    if (reported_by && reported_by.length > 200) {
+      return c.json({ error: "Reporter name too long (max 200 chars)" }, 400);
+    }
+
+    if (page && page.length > 500) {
+      return c.json({ error: "Page reference too long (max 500 chars)" }, 400);
+    }
+
     const result = await c.env.DB.prepare(
       "INSERT INTO feedback (type, description, page, reported_by) VALUES (?, ?, ?, ?)"
     )
       .bind(type, description, page || null, reported_by || null)
       .run();
 
+    // Sanitize mailto inputs to prevent header injection
+    const safeSubject = `[Feedback] ${type}: ${description.substring(0, 50)}`.replace(/[\r\n]/g, " ");
+    const safePage = (page || "Unbekannt").replace(/[\r\n]/g, " ");
+    const safeReporter = (reported_by || "Anonym").replace(/[\r\n]/g, " ");
+
     return c.json(
       {
         success: true,
         id: result.meta.last_row_id,
-        mailto: `mailto:it@vollpension.wien?subject=${encodeURIComponent(`[Feedback] ${type}: ${description.substring(0, 50)}`)}&body=${encodeURIComponent(`Typ: ${type}\nSeite: ${page || "Unbekannt"}\nGemeldet von: ${reported_by || "Anonym"}\n\nBeschreibung:\n${description}`)}`,
+        mailto: `mailto:it@vollpension.wien?subject=${encodeURIComponent(safeSubject)}&body=${encodeURIComponent(`Typ: ${type}\nSeite: ${safePage}\nGemeldet von: ${safeReporter}\n\nBeschreibung:\n${description}`)}`,
       },
       201
     );
@@ -91,9 +104,13 @@ feedback.patch("/:id/status", authMiddleware, requireRole("admin"), async (c) =>
       return c.json({ error: "Invalid status. Must be: open or closed" }, 400);
     }
 
-    await c.env.DB.prepare("UPDATE feedback SET status = ? WHERE id = ?")
+    const result = await c.env.DB.prepare("UPDATE feedback SET status = ? WHERE id = ?")
       .bind(status, id)
       .run();
+
+    if (result.meta.changes === 0) {
+      return c.json({ error: "Feedback not found" }, 404);
+    }
 
     return c.json({ success: true });
   } catch (error) {

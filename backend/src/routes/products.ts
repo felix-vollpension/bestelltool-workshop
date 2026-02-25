@@ -92,11 +92,25 @@ products.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
   const id = c.req.param("id");
 
   try {
+    const existing = await c.env.DB.prepare("SELECT * FROM products WHERE id = ?")
+      .bind(id)
+      .first<Product>();
+
+    if (!existing) {
+      return c.json({ error: "Product not found" }, 404);
+    }
+
     const body = await c.req.json();
-    const { name, description, price, image_url, category, available, product_type } = body;
+    const name = body.name ?? existing.name;
+    const description = body.description ?? existing.description;
+    const price = body.price ?? existing.price;
+    const image_url = body.image_url ?? existing.image_url;
+    const category = body.category ?? existing.category;
+    const available = body.available ?? existing.available;
+    const product_type = body.product_type ?? existing.product_type;
 
     // Input-Validierung: Preis muss positiv sein
-    if (price !== undefined && (typeof price !== "number" || price < 0)) {
+    if (typeof price !== "number" || price < 0) {
       return c.json({ error: "Price must be a positive number" }, 400);
     }
 
@@ -105,16 +119,7 @@ products.put("/:id", authMiddleware, requireRole("admin"), async (c) => {
        SET name = ?, description = ?, price = ?, image_url = ?, category = ?, available = ?, product_type = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`
     )
-      .bind(
-        name,
-        description || null,
-        price,
-        image_url || null,
-        category || null,
-        available,
-        product_type || "backwerk",
-        id
-      )
+      .bind(name, description, price, image_url, category, available, product_type, id)
       .run();
 
     return c.json({ success: true });

@@ -82,8 +82,16 @@ orders.post("/", async (c) => {
     if (!delivery_date) {
       return c.json({ error: "Delivery date is required" }, 400);
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(delivery_date)) {
+      return c.json({ error: "Delivery date must be in YYYY-MM-DD format" }, 400);
+    }
     if (!delivery_time) {
       return c.json({ error: "Delivery time is required" }, 400);
+    }
+
+    // Email-Format validieren bei externen Bestellungen
+    if (!isInternal && customer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email)) {
+      return c.json({ error: "Invalid email format" }, 400);
     }
 
     // String-Längen validieren
@@ -134,12 +142,11 @@ orders.post("/", async (c) => {
       });
     }
 
-    // DB-Transaktion: Order + Order_Items atomar erstellen
-    // Cloudflare D1 unterstützt batch() für atomare Operationen
-    const statements = [];
+    // Atomic: Order + Items in single batch() transaction
+    // D1 batch() wraps all statements in a transaction — if any fails, all roll back
+    const batchStatements = [];
 
-    // Bestellung erstellen
-    statements.push(
+    batchStatements.push(
       c.env.DB.prepare(
         `INSERT INTO orders (customer_name, customer_email, customer_phone, customer_address, total_price, notes, status, order_type, location_id, delivery_date, delivery_time, orderer_name)
          VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`
@@ -158,21 +165,17 @@ orders.post("/", async (c) => {
       )
     );
 
-    // Führe ersten Teil aus um die Order-ID zu bekommen
-    const orderResult = await statements[0].run();
-    const orderId = orderResult.meta.last_row_id;
-
-    // Bestellpositionen in einer Batch-Operation erstellen
-    const itemStatements = orderItems.map((item) =>
-      c.env.DB.prepare(
-        "INSERT INTO order_items (order_id, product_id, product_name, quantity, price) VALUES (?, ?, ?, ?, ?)"
-      ).bind(orderId, item.product_id, item.product_name, item.quantity, item.price)
-    );
-
-    // Batch-Ausführung für alle Items
-    if (itemStatements.length > 0) {
-      await c.env.DB.batch(itemStatements);
+    // Use (SELECT MAX(id) FROM orders) as order_id — safe within the transaction
+    for (const item of orderItems) {
+      batchStatements.push(
+        c.env.DB.prepare(
+          "INSERT INTO order_items (order_id, product_id, product_name, quantity, price) VALUES ((SELECT MAX(id) FROM orders), ?, ?, ?, ?)"
+        ).bind(item.product_id, item.product_name, item.quantity, item.price)
+      );
     }
+
+    const results = await c.env.DB.batch(batchStatements);
+    const orderId = results[0].meta.last_row_id;
 
     return c.json(
       {
@@ -188,15 +191,36 @@ orders.post("/", async (c) => {
   }
 });
 
-// GET alle Bestellungen (Admin sieht alle, andere nur eigene)
+// GET alle Bestellungen (Admin/Backstube sieht alle, Besteller nur eigene)
 orders.get("/", authMiddleware, async (c) => {
   try {
+    const user = c.get("user");
+
+    if (user.role === "besteller") {
+      const { results } = await c.env.DB.prepare(
+        `SELECT o.*, l.name as location_name
+         FROM orders o
+         LEFT JOIN locations l ON o.location_id = l.id
+         WHERE o.orderer_name = ?
+         ORDER BY o.created_at DESC`
+      )
+        .bind(user.name)
+        .all<Order & { location_name: string | null }>();
+      return c.json({ orders: results });
+    }
+
+    const limit = Math.min(parseInt(c.req.query("limit") || "100"), 500);
+    const offset = parseInt(c.req.query("offset") || "0");
+
     const { results } = await c.env.DB.prepare(
       `SELECT o.*, l.name as location_name
        FROM orders o
        LEFT JOIN locations l ON o.location_id = l.id
-       ORDER BY o.created_at DESC`
-    ).all<Order & { location_name: string | null }>();
+       ORDER BY o.created_at DESC
+       LIMIT ? OFFSET ?`
+    )
+      .bind(limit, offset)
+      .all<Order & { location_name: string | null }>();
 
     return c.json({ orders: results });
   } catch (error) {
@@ -211,6 +235,10 @@ orders.get("/daily", authMiddleware, requireRole("admin", "backstube"), async (c
 
     if (!date) {
       return c.json({ error: "Date parameter is required (YYYY-MM-DD)" }, 400);
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return c.json({ error: "Date must be in YYYY-MM-DD format" }, 400);
     }
 
     // Alle Bestellungen fuer das Datum laden
@@ -335,11 +363,15 @@ orders.patch("/:id/status", authMiddleware, requireRole("admin", "backstube"), a
       return c.json({ error: "Invalid status" }, 400);
     }
 
-    await c.env.DB.prepare(
+    const result = await c.env.DB.prepare(
       "UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
     )
       .bind(status, id)
       .run();
+
+    if (result.meta.changes === 0) {
+      return c.json({ error: "Order not found" }, 404);
+    }
 
     return c.json({ success: true });
   } catch (error) {

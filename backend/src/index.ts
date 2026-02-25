@@ -11,16 +11,20 @@ import feedback from "./routes/feedback";
 
 const app = new Hono<{ Bindings: Env }>();
 
-// CORS für Frontend - erlaubt alle Origins für jetzt (kann später eingeschränkt werden)
+// CORS — nur bekannte Origins erlauben
+const ALLOWED_ORIGINS = [
+  "https://pensn-frontend.pages.dev",
+  "http://localhost:3000",
+  "http://localhost:5173",
+];
+
 app.use(
   "/*",
   cors({
     origin: (origin) => {
-      // Allow all pages.dev subdomains, localhost, and the main frontend
-      if (!origin) return "https://pensn-frontend.pages.dev";
-      if (origin.endsWith(".pages.dev")) return origin;
-      if (origin.includes("localhost")) return origin;
-      return "https://pensn-frontend.pages.dev";
+      if (!origin) return ALLOWED_ORIGINS[0];
+      if (ALLOWED_ORIGINS.includes(origin)) return origin;
+      return ALLOWED_ORIGINS[0];
     },
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
@@ -29,6 +33,16 @@ app.use(
     maxAge: 600,
   })
 );
+
+// Security Headers
+app.use("/*", async (c, next) => {
+  await next();
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("X-Frame-Options", "DENY");
+  c.header("X-XSS-Protection", "1; mode=block");
+  c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+});
 
 // Rate Limiting für alle API-Endpunkte
 app.use("/api/*", rateLimitNormal);

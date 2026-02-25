@@ -84,7 +84,11 @@ auth.post("/users", authMiddleware, async (c) => {
     const { email, password, name, role } = await c.req.json();
 
     if (!email || !password || !name) {
-      return c.json({ error: "Email, password and name required" }, 400);
+      return c.json({ error: "Email, Passwort und Name sind erforderlich" }, 400);
+    }
+
+    if (password.length < 8) {
+      return c.json({ error: "Passwort muss mindestens 8 Zeichen lang sein" }, 400);
     }
 
     // Validate role
@@ -100,10 +104,10 @@ auth.post("/users", authMiddleware, async (c) => {
       .first();
 
     if (existingUser) {
-      return c.json({ error: "Email already exists" }, 400);
+      return c.json({ error: "Diese E-Mail-Adresse wird bereits verwendet" }, 400);
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     const result = await c.env.DB.prepare(
       "INSERT INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)"

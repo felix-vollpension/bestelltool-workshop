@@ -21,10 +21,13 @@ function cleanup() {
   }
 }
 
+let requestCounter = 0;
+
 export function rateLimit(config: RateLimitConfig) {
   return async (c: Context<{ Bindings: Env }>, next: Next) => {
-    // Cleanup alle 100 Requests
-    if (rateLimitStore.size > 1000) {
+    // Cleanup every 100 requests to prevent memory leak
+    requestCounter++;
+    if (requestCounter % 100 === 0) {
       cleanup();
     }
 

@@ -50,6 +50,11 @@ reports.get("/", authMiddleware, requireRole("admin"), async (c) => {
       return c.json({ error: "From and to date parameters are required" }, 400);
     }
 
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateRegex.test(from) || !dateRegex.test(to)) {
+      return c.json({ error: "Date parameters must be in YYYY-MM-DD format" }, 400);
+    }
+
     // Basis-Query aufbauen
     let whereConditions = ["o.delivery_date >= ?", "o.delivery_date <= ?"];
     let params: (string | number)[] = [from, to];
@@ -181,6 +186,11 @@ reports.get("/export/csv", authMiddleware, requireRole("admin"), async (c) => {
 
     if (!from || !to) {
       return c.json({ error: "From and to date parameters are required" }, 400);
+    }
+
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateRegex.test(from) || !dateRegex.test(to)) {
+      return c.json({ error: "Date parameters must be in YYYY-MM-DD format" }, 400);
     }
 
     // Query aufbauen
