@@ -111,7 +111,7 @@ export default function BackstubePage() {
       });
       setWeekData(newWeekData);
       if (failures.length > 0 && failures.length < 7) {
-        setError(`Daten fuer ${failures.length} Tag(e) konnten nicht geladen werden`);
+        setError(`Daten für ${failures.length} Tag(e) konnten nicht geladen werden`);
       } else if (failures.length === 7) {
         setError("Fehler beim Laden der Wochenbestellungen. Bitte erneut versuchen.");
       }
@@ -316,7 +316,7 @@ export default function BackstubePage() {
             <div class="signature-line">Backstube (Ausgabe)</div>
           </div>
           <div class="signature-box">
-            <div class="signature-line">Empfaenger (Annahme)</div>
+            <div class="signature-line">Empfänger (Annahme)</div>
           </div>
         </div>
       </body>
@@ -339,7 +339,7 @@ export default function BackstubePage() {
 
   const statusLabels: Record<string, string> = {
     pending: "Ausstehend",
-    confirmed: "Bestaetigt",
+    confirmed: "Bestätigt",
     preparing: "In Vorbereitung",
     ready: "Bereit",
     delivered: "Geliefert",
@@ -414,7 +414,7 @@ export default function BackstubePage() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            Backoffice
+            Backstube
           </h1>
           <p className="text-sm text-gray-500">
             {viewMode === "day"
@@ -518,8 +518,11 @@ export default function BackstubePage() {
         /* WEEK VIEW */
         <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
           {productSummary.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-sm text-gray-500">Keine Bestellungen in dieser Woche</p>
+            <div className="text-center py-16">
+              <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <p className="text-sm font-medium text-gray-500">Keine Bestellungen in dieser Woche</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -636,8 +639,12 @@ export default function BackstubePage() {
           )}
         </div>
       ) : data?.groups.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-sm text-gray-500">Keine Bestellungen fuer diesen Tag</p>
+        <div className="text-center py-16">
+          <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <p className="text-sm font-medium text-gray-500">Keine Bestellungen für diesen Tag</p>
+          <p className="text-xs text-gray-400 mt-1">Bestellungen erscheinen hier sobald sie aufgegeben werden</p>
         </div>
       ) : (
         /* DAY VIEW */

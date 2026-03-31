@@ -85,7 +85,7 @@ function App() {
                     to="/backstube"
                     className="text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors"
                   >
-                    Backoffice
+                    Backstube
                   </Link>
                 )}
 
