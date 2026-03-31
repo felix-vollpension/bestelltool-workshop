@@ -6,6 +6,7 @@ compatibility_date = "2024-05-01"
 binding = "DB"
 database_name = "tortenbestellung-db"
 database_id = "1f87062c-5c74-4874-bf3e-fb977dec8e62"
+migrations_dir = "migrations"
 
 [vars]
 ENVIRONMENT = "development"
