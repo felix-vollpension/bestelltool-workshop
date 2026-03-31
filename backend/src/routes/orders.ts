@@ -379,4 +379,38 @@ orders.patch("/:id/status", authMiddleware, requireRole("admin", "backstube"), a
   }
 });
 
+// PATCH Bestellung stornieren (eigene, nur wenn noch "pending")
+orders.patch("/:id/cancel", authMiddleware, async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user") as { id: number; role: string };
+
+  try {
+    const order = await c.env.DB.prepare("SELECT * FROM orders WHERE id = ?")
+      .bind(id)
+      .first<Order>();
+
+    if (!order) {
+      return c.json({ error: "Order not found" }, 404);
+    }
+
+    // Admin/Backstube can cancel any order
+    if (user.role !== "admin" && user.role !== "backstube") {
+      // Besteller can only cancel pending orders
+      if (order.status !== "pending") {
+        return c.json({ error: "Nur ausstehende Bestellungen können storniert werden" }, 400);
+      }
+    }
+
+    await c.env.DB.prepare(
+      "UPDATE orders SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+    )
+      .bind(id)
+      .run();
+
+    return c.json({ success: true });
+  } catch (error) {
+    return c.json({ error: "Failed to cancel order" }, 500);
+  }
+});
+
 export default orders;

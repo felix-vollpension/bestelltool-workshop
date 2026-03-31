@@ -87,7 +87,7 @@ export default function ReportPage() {
     if (filters.product_type) params.product_type = filters.product_type;
 
     const url = api.getReportCsvUrl(params);
-    // CSV im neuen Tab oeffnen
+    // CSV im neuen Tab öffnen
     window.open(url, "_blank");
   };
 
@@ -102,7 +102,7 @@ export default function ReportPage() {
           Finanzauswertung
         </h1>
         <p className="text-gray-600">
-          Auswertungen fuer die Verrechnung zwischen Gesellschaften und Standorten
+          Auswertungen für die Verrechnung zwischen Gesellschaften und Standorten
         </p>
       </div>
 
@@ -370,7 +370,7 @@ export default function ReportPage() {
 
       {!reportData && !loading && (
         <div className="text-center py-12 text-gray-600">
-          Waehlen Sie einen Zeitraum und klicken Sie auf "Report generieren"
+          Wählen Sie einen Zeitraum und klicken Sie auf "Report generieren"
         </div>
       )}
     </div>

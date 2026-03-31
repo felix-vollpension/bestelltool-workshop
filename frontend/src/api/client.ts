@@ -119,6 +119,12 @@ export class ApiClient {
     });
   }
 
+  async cancelOrder(id: number) {
+    return this.request<{ success: boolean }>(`/orders/${id}/cancel`, {
+      method: "PATCH",
+    });
+  }
+
   // Auth
   async login(email: string, password: string) {
     return this.request<{ success: boolean; token: string; user: User }>(

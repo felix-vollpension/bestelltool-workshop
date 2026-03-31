@@ -114,13 +114,13 @@ function ProductsTab() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Moechten Sie dieses Produkt wirklich loeschen?")) return;
+    if (!confirm("Möchten Sie dieses Produkt wirklich löschen?")) return;
 
     try {
       await api.deleteProduct(id);
       loadProducts();
     } catch (error) {
-      alert("Fehler beim Loeschen");
+      alert("Fehler beim Löschen");
     }
   };
 
@@ -153,7 +153,7 @@ function ProductsTab() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <button onClick={() => setIsCreating(true)} className="btn-primary">
-          + Neues Produkt hinzufuegen
+          + Neues Produkt hinzufügen
         </button>
         <div className="flex gap-2">
           <button
@@ -229,7 +229,7 @@ function ProductsTab() {
                 onClick={() => handleDelete(product.id)}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
-                Loeschen
+                Löschen
               </button>
             </div>
           </div>
@@ -277,7 +277,7 @@ function ProductForm({
   return (
     <div className="card p-8">
       <h2 className="text-2xl font-bold text-gray-900 mb-6">
-        {product ? "Produkt bearbeiten" : "Neues Produkt hinzufuegen"}
+        {product ? "Produkt bearbeiten" : "Neues Produkt hinzufügen"}
       </h2>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -381,7 +381,7 @@ function ProductForm({
                   setFormData({ ...formData, category: e.target.value })
                 }
               >
-                <option value="">Kategorie waehlen...</option>
+                <option value="">Kategorie wählen...</option>
                 {BACKWERK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -431,7 +431,7 @@ function ProductForm({
             htmlFor="available"
             className="text-sm font-semibold text-gray-700"
           >
-            Verfuegbar
+            Verfügbar
           </label>
         </div>
 
@@ -490,7 +490,7 @@ function OrdersTab() {
   ];
   const statusLabels: Record<string, string> = {
     pending: "Ausstehend",
-    confirmed: "Bestaetigt",
+    confirmed: "Bestätigt",
     preparing: "In Vorbereitung",
     ready: "Bereit",
     delivered: "Geliefert",
@@ -569,8 +569,11 @@ function OrdersTab() {
       ))}
 
       {orders.length === 0 && (
-        <div className="text-center py-12 text-gray-600">
-          Noch keine Bestellungen vorhanden.
+        <div className="text-center py-16">
+          <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <p className="text-sm font-medium text-gray-500">Noch keine Bestellungen vorhanden</p>
         </div>
       )}
     </div>
@@ -599,13 +602,13 @@ function LocationsTab() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Moechten Sie diesen Standort wirklich loeschen?")) return;
+    if (!confirm("Möchten Sie diesen Standort wirklich löschen?")) return;
 
     try {
       await api.deleteLocation(id);
       loadLocations();
     } catch (error) {
-      alert("Fehler beim Loeschen. Moeglicherweise gibt es noch Bestellungen fuer diesen Standort.");
+      alert("Fehler beim Löschen. Möglicherweise gibt es noch Bestellungen für diesen Standort.");
     }
   };
 
@@ -673,7 +676,7 @@ function LocationsTab() {
                 onClick={() => handleDelete(location.id)}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
-                Loeschen
+                Löschen
               </button>
             </div>
           </div>

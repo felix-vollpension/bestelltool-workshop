@@ -5,6 +5,7 @@ import { Order } from "../types";
 export default function MyOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
 
   useEffect(() => {
     loadOrders();
@@ -21,9 +22,22 @@ export default function MyOrdersPage() {
     }
   };
 
+  const handleCancel = async (orderId: number) => {
+    if (!confirm("Möchtest du diese Bestellung wirklich stornieren?")) return;
+    setCancellingId(orderId);
+    try {
+      await api.cancelOrder(orderId);
+      loadOrders();
+    } catch (error) {
+      alert("Stornierung fehlgeschlagen. Nur ausstehende Bestellungen können storniert werden.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const statusLabels: Record<string, string> = {
     pending: "Ausstehend",
-    confirmed: "Bestaetigt",
+    confirmed: "Bestätigt",
     preparing: "In Vorbereitung",
     ready: "Bereit",
     delivered: "Geliefert",
@@ -55,8 +69,12 @@ export default function MyOrdersPage() {
       </div>
 
       {orders.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
-          <p className="text-sm text-gray-500">Noch keine Bestellungen vorhanden.</p>
+        <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
+          <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <p className="text-sm font-medium text-gray-500">Noch keine Bestellungen vorhanden</p>
+          <p className="text-xs text-gray-400 mt-1">Deine Bestellungen erscheinen hier</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -105,6 +123,18 @@ export default function MyOrdersPage() {
               {order.notes && (
                 <div className="border-t border-gray-100 pt-3 mt-3">
                   <p className="text-xs text-gray-500">Anmerkung: {order.notes}</p>
+                </div>
+              )}
+
+              {order.status === "pending" && (
+                <div className="border-t border-gray-100 pt-3 mt-3">
+                  <button
+                    onClick={() => handleCancel(order.id)}
+                    disabled={cancellingId === order.id}
+                    className="text-xs text-red-600 hover:text-red-700 font-medium disabled:opacity-50"
+                  >
+                    {cancellingId === order.id ? "Wird storniert..." : "Bestellung stornieren"}
+                  </button>
                 </div>
               )}
             </div>
